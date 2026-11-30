@@ -137,13 +137,17 @@ const bars=a=>{const mx=Math.max(1,...a.map(x=>x[1].h));return a.slice(0,8).map(
 return`<div class="grid"><div class="kpi"><small>Fermetures non prévues (30 j)</small><b>${E.length}</b></div><div class="kpi"><small>Heures de fermeture</small><b>${tot.toFixed(0)} h</b></div><div class="kpi"><small>Durée moyenne</small><b>${E.length?(tot/E.length).toFixed(1):0} h</b></div><div class="kpi"><small>En cours</small><b>${E.filter(e=>!e.end).length}</b></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))"><div class="card"><h2>Par motif</h2>${bars(grp(e=>e.motif))}</div><div class="card"><h2>Par établissement (top 8)</h2>${bars(grp(e=>S.pools.find(p=>p.id==e.pid).name))}</div></div>`}
 function vLog(){return`<div class="card"><h2>Journal horodaté des fermetures non prévues</h2><div class="ls">${S.ev.filter(e=>e.kind=="u").sort((a,b)=>a.start<b.start?1:-1).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${x.p.name} / ${x.b.name}</b> · ${e.motif}${e.note?" · "+e.note:""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")}</div></div><div class="card"><h2>Historique des actions</h2><div class="ls">${S.log.slice(0,40).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${l.who} — ${l.msg}</span></div>`).join("")}</div></div>`}
 
-function vAdmin(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
+function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
 const opts=cur=>Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
 const np=S.users.filter(u=>u.role=="en_attente").length;
 return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées.</p></div>
 <div class="two">${U.map(u=>{const mine=new Set(S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id)),self=u.id==ME.id;
 return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self?"disabled":""}>${opts(u.role)}</select></div>
 ${u.role=="etab"?`<div class="pks">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mine.has(p.id)?"checked":""} onchange="togglePool('${u.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div>`:""}</div>`}).join("")}</div>`}
+let atab="users";
+function vAdmin(){const np=S.users.filter(u=>u.role=="en_attente").length;
+const sub=[["users","Utilisateurs"+(np?` (${np})`:"")],["pools","Piscines"]].map(([k,l])=>`<button class="btn ${atab==k?"pri":""}" onclick="atab='${k}';render()">${l}</button>`).join(" ");
+return`<div class="row" style="border:0;gap:8px;padding:0 0 10px">${sub}</div>`+(atab=="pools"?vPools():vUsers())}
 function vPools(){const inp=(v,cb,w)=>`<input value="${esc(v)}" style="${w}" onchange="${cb}">`;
 return`<div class="card"><h2>Piscines et bassins</h2><p class="mu" style="margin:0">Modifiez les noms directement dans les champs (enregistrement automatique en quittant le champ). Les noms servent aussi dans l’historique. Pour retirer une piscine ou un bassin, <b>archivez-le</b> : il disparaît de la supervision et de la déclaration mais son historique est conservé.</p></div>
 <div class="card fm"><h2>Ajouter une piscine</h2><div class="row" style="border:0;gap:8px;flex-wrap:wrap"><input id="np" placeholder="Nom de la piscine"><input id="nc" placeholder="Commune"><button class="btn pri" onclick="addPool()">Ajouter</button></div></div>
@@ -155,9 +159,9 @@ ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":"
 function render(){if(!ME)return;$("#me").textContent=`${ME.name} – ${ROLE[ME.role]}`;
 const keep=tab=="plan"?["pp","pb","ps","pe","pm","pn"].map(i=>{const e=document.getElementById(i);return e?[i,e.value]:null}).filter(Boolean):[];
 const T=[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan",canP()?"Planning":"Planning (lecture)","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"]);
-if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["pools","Piscines","🏊","Piscines"]);T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
+if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
 if(!T.find(t=>t[0]==tab))tab="sup";$("#nav").innerHTML=T.map(([k,l,ic,sh])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><i class="ic">${ic}</i><span class="t1">${l}</span><span class="t2">${sh}</span></button>`).join("");
-$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,admin:vAdmin,pools:vPools}[tab]();
+$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,admin:vAdmin}[tab]();
 if(tab=="plan"&&canP()){fillB();keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v;if(i=="pp")fillB()}})}}
 
 /* ===== Connexion / inscription ===== */
