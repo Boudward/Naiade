@@ -223,6 +223,15 @@ const hideQR=()=>{$("#qrm").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key=="Escape")hideQR()});
 $("#toast").addEventListener("click",e=>{const d=e.target.closest("#toast div");if(d)d.remove()});
 
+/* ===== Historique des versions (lu dans CHANGELOG.md, source unique) ===== */
+let VH=null;
+function parseLog(t){const out=[];let cur=null;t.split("\n").forEach(l=>{let m=l.match(/^##\s+(\d+\.\d+\.\d+)\s*[–-]\s*(.*)$/);if(m){cur={v:m[1],d:m[2].trim(),items:[]};out.push(cur)}else if(cur&&/^\s*-\s+/.test(l))cur.items.push(l.replace(/^\s*-\s+/,""))});return out}
+const md=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>");
+async function showVer(){$("#vm").hidden=false;const b=$("#vbody");
+if(!VH){b.innerHTML='<p class="mu">Chargement…</p>';try{const r=await fetch("CHANGELOG.md",{cache:"no-cache"});if(!r.ok)throw 0;VH=parseLog(await r.text())}catch(e){b.innerHTML='<p class="mu">Historique indisponible.</p>';return}}
+b.innerHTML=VH.map((v,i)=>`<div class="vv"><h3>v${v.v} <span class="mu">${esc(v.d)}</span>${i==0?' <span class="tag t-ok">actuelle</span>':""}</h3><ul>${v.items.map(x=>`<li>${md(x)}</li>`).join("")}</ul></div>`).join("")||'<p class="mu">Aucun historique.</p>'}
+const hideVer=()=>{$("#vm").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key=="Escape")hideVer()});
 /* ===== Démarrage ===== */
 (function init(){const c=window.NAIADE_CONFIG||{};
 if(!c.SUPABASE_URL||!c.SUPABASE_ANON_KEY||/VOTRE|xxxx/i.test(c.SUPABASE_URL+c.SUPABASE_ANON_KEY))return authView("setup");
