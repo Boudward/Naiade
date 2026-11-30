@@ -135,7 +135,7 @@ const card=p=>{const ks=p.basins.map(b=>st(b).k),any=ks.includes("ko"),pp=pend==
 return`<div class="card dp"><div class="dph"><div class="dpt"><h2>${esc(p.name)}</h2><span class="mu">${n} / ${p.basins.length} bassin${p.basins.length>1?"s":""} ouvert${n>1?"s":""}</span></div>
 <div class="dpa"><button class="btn ok" onclick="declareAll('${p.id}')">Tout ouvert</button>${any?`<button class="btn okl" onclick="reopenAll('${p.id}')">Tout rouvrir</button>`:""}<button class="btn cl" onclick="pend=${pp?"null":`'p:${p.id}'`};render()">Fermer la piscine</button></div></div>${pp?pick(m=>`closeP('${p.id}','${m}')`):""}
 ${p.basins.map(b=>{const s=st(b),pb=pend=="b:"+b.id;return`<div class="db k-${s.k}"><div class="dbi"><b>${esc(b.name)}</b><span class="dbs">${info(b,s)}</span></div><div class="dba">${s.k=="ko"?`<button class="btn okl" onclick="reopen('${s.e.id}')">Rouvrir</button>`:`${s.k=="na"?`<button class="btn ok" onclick="declareOpen('${b.id}')">Ouvert</button>`:""}<button class="btn cl" onclick="pend=${pb?"null":`'b:${b.id}'`};render()">Fermer</button>`}</div></div>${pb?pick(m=>`closeB('${b.id}','${m}')`):""}`}).join("")}</div>`};
-return`<div class="two">${Q.map(card).join("")}</div>`}
+return`<div class="two dc ${Q.length==2?"n2":Q.length>2?"nm":""}">${Q.map(card).join("")}</div>`}
 function vPlan(){const ro=!canP(),ws=pstart,we=new Date(ws.getFullYear(),ws.getMonth()+pspan,1),T=we-ws;
 const pcd=d=>(d-ws)/T*100,pc=s=>pcd(new Date(s+"T00:00"));
 const seg=(a,b,cls,t,tx="",sty="")=>{const l=Math.max(0,a),r=Math.min(100,b);return r>l?`<div class="${cls}" style="left:${l}%;width:${r-l}%;${sty}" title="${t}">${tx}</div>`:""};

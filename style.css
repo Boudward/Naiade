@@ -160,3 +160,8 @@ nav .t2{white-space:nowrap;text-overflow:clip;letter-spacing:-.2px}
 .vcard h2{margin-right:44px}.vv{padding:10px 0;border-top:1px solid var(--bd)}.vv:first-of-type{border-top:0}
 .vv h3{margin:0 0 4px;font-size:15px}.vv ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.45}.vv li{margin:2px 0}
 .vv code{background:var(--nab);padding:0 4px;border-radius:4px;font-size:12.5px}
+
+/* Déclarer : colonnes centrées */
+.dc{width:100%;max-width:700px;margin:0 auto}
+@media(min-width:1100px){.dc.n2{max-width:1400px}.dc.nm{max-width:none;margin:0}}
+.dc:not(.n2):not(.nm){grid-template-columns:1fr!important}

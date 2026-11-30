@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.5 – 30/11/2026
+- **Déclarer** : l'affichage est centré, notamment quand une ou deux piscines seulement sont affichées (largeur limitée, plus lisible sur grand écran).
+
 ## 1.1.4 – 30/11/2026
 - **Planning** : doubles flèches « et » pour décaler l'affichage de 6 mois ; les flèches simples décalent d'un mois.
 - **Planning** : l'affichage débute par défaut le mois précédant la date du jour (« Mois en cours » y revient).
