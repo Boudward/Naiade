@@ -4,7 +4,7 @@ Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livrai
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
 ## 1.1.3 – 30/11/2026
-- Un clic sur le numéro de version (sous le titre) ouvre une fenêtre avec l'historique détaillé de toutes les versions, de la plus récente à la plus ancienne (lu dans `CHANGELOG.md`).
+- Un clic sur le numéro de version (sous le titre) ouvre une fenêtre avec l'historique détaillé de toutes les versions, de la plus récente à la plus ancienne.
 
 ## 1.1.2 – 30/11/2026
 - **Déclarer** (ordinateur et smartphone) : une carte par piscine avec le nombre de bassins ouverts, boutons « Tout ouvert » / « Tout rouvrir » / « Fermer la piscine » plus visibles ; une tuile par bassin colorée selon son état (vert ouvert, rouge fermé, orange planifié, gris non déclaré) avec une phrase d'état explicite (motif, heure de début, date de fin) ; choix du motif de fermeture en grille de gros boutons.
