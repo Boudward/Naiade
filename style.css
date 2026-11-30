@@ -96,3 +96,20 @@ body[data-s=app] #auth{display:none}
 .pks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)}
 .pk{display:flex;gap:5px;align-items:center;font-size:13px}
 @media(max-width:700px){.who{order:3;flex:1 0 100%;justify-content:space-between}.who #me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}}
+
+/* ===== Affichage smartphone (Android) – compléments ===== */
+@media (max-width:700px){
+header{padding:6px 12px 4px;gap:4px 8px}
+.who{order:3;flex:1 0 100%;justify-content:space-between;gap:8px;min-height:0}
+.who #me{font-size:12.5px}
+.who .btn{min-height:32px;padding:4px 12px;font-size:13px}
+nav button{font-size:10px;padding:7px 0 6px}
+nav button.on{font-weight:600}
+nav .t2{white-space:nowrap;text-overflow:clip;letter-spacing:-.2px}
+.pe>input:first-child{flex:1 0 100%!important;min-width:0}
+.pe>input:nth-child(2){flex:1 1 90px!important;min-width:0}
+.pe input[type=number]{width:56px}
+.authcard{margin-top:6px}.authcard input{min-height:46px}.authcard .btn{min-height:46px;font-size:16px}
+#auth{padding:16px 10px}
+.fm .row{flex-wrap:wrap}.fm .row input{flex:1 1 100%}
+}

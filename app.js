@@ -98,6 +98,12 @@ function teardown(keepSession){clearTimeout(RT);if(CH){sb.removeChannel(CH);CH=n
 /* ===== Rendu ===== */
 function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest("#v")&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))SY.defer=true;else render()}
 document.addEventListener("focusout",()=>{if(SY.defer&&ME){SY.defer=false;setTimeout(render,50)}});
+function fillB(){const p=S.pools.find(p=>p.id==$("#pp").value)||S.pools[0];$("#pb").innerHTML='<option value="all">Tous les bassins</option>'+p.basins.map(b=>`<option value="${b.id}">${b.name}</option>`).join("")}
+function preHol(i){if(i==="")return;const h=HOL[i];$("#ps").value=h[1];$("#pe").value=new Date(new Date(h[2]+"T00:00:00Z")-864e5).toISOString().slice(0,10)}
+function zoom(d){pspan=ZL[Math.min(4,Math.max(0,ZL.indexOf(pspan)+d))];const t=new Date(),e=new Date(pstart.getFullYear(),pstart.getMonth()+pspan,1);if(t<pstart||t>=e)pstart=new Date(t.getFullYear(),t.getMonth(),1);render()}
+function shift(k){pstart=new Date(pstart.getFullYear(),pstart.getMonth()+k*Math.max(1,Math.round(pspan/2)),1);render()}
+function goNow(){const t=new Date();pstart=new Date(t.getFullYear(),t.getMonth(),1);render()}
+function goYear(){pstart=new Date(new Date().getFullYear(),0,1);render()}
 const opts=a=>a.map(x=>`<option>${x}</option>`).join("");
 const chip=b=>{const s=st(b);return`<span class="ch t-${s.k}" title="${s.l}${s.e?" · depuis le "+fd(s.e.start):""}">${b.name}</span>`};
 
@@ -153,7 +159,7 @@ function vPools(){const inp=(v,cb,w)=>`<input value="${esc(v)}" style="${w}" onc
 return`<div class="card"><h2>Piscines et bassins</h2><p class="mu" style="margin:0">Modifiez les noms directement dans les champs (enregistrement automatique en quittant le champ). Les noms servent aussi dans l’historique. Une piscine peut être <b>archivée</b> (historique conservé). Un bassin peut être supprimé avec ✕ : <b>suppression définitive</b>, historique du bassin compris.</p></div>
 <div class="card fm"><h2>Ajouter une piscine</h2><div class="row" style="border:0;gap:8px;flex-wrap:wrap"><input id="np" placeholder="Nom de la piscine"><input id="nc" placeholder="Commune"><button class="btn pri" onclick="addPool()">Ajouter</button></div></div>
 <div class="two">${S.all.map(p=>`<div class="card"${p.active?"":' style="opacity:.6"'}>
-<div class="row" style="border:0;padding-top:0;gap:6px;flex-wrap:wrap">${inp(p.name,`updPool('${p.id}','name',this.value)`,"flex:1 1 160px;font-weight:600")}${inp(p.city||"",`updPool('${p.id}','city',this.value)`,"flex:1 1 110px")}<label class="mu" title="Ordre d’affichage">N°<input type="number" value="${p.sort}" style="width:56px" onchange="updPool('${p.id}','sort',this.value)"></label>
+<div class="row pe" style="border:0;padding-top:0;gap:6px;flex-wrap:wrap">${inp(p.name,`updPool('${p.id}','name',this.value)`,"flex:1 1 160px;font-weight:600")}${inp(p.city||"",`updPool('${p.id}','city',this.value)`,"flex:1 1 110px")}<label class="mu" title="Ordre d’affichage">N°<input type="number" value="${p.sort}" style="width:56px" onchange="updPool('${p.id}','sort',this.value)"></label>
 <button class="btn sm" onclick="updPool('${p.id}','active',${!p.active})">${p.active?"Archiver":"Réactiver"}</button></div>
 ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":";opacity:.6"}">${inp(b.name,`updBasin('${b.id}','name',this.value)`,"flex:1 1 140px")}<input type="number" value="${b.sort}" title="Ordre" style="width:56px" onchange="updBasin('${b.id}','sort',this.value)">${b.active?"":`<button class="btn sm" onclick="updBasin('${b.id}','active',true)">Réactiver</button>`}<button class="btn sm" title="Supprimer le bassin" aria-label="Supprimer le bassin" style="color:#c0392b" onclick="delBasin('${b.id}',this.dataset.n)" data-n="${esc(b.name)}">✕</button></div>`).join("")}
 <div class="row" style="gap:6px;border:0"><input id="nb-${p.id}" placeholder="Nouveau bassin" style="flex:1"><button class="btn sm" onclick="addBasin('${p.id}')">+ Bassin</button></div></div>`).join("")}</div>`}
