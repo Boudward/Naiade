@@ -3,6 +3,11 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.1 – 30/11/2026
+- **Planning** : un bassin par ligne, regroupés sous le nom de leur piscine (plus lisible que le regroupement par piscine).
+- **Planning** : correction des couleurs, chaque fermeture reprend la couleur de son motif (la légende s'applique enfin) ; retrait de la mention « Certains bassins seulement ».
+- Correction d'un conflit d'affichage entre les nouveaux bandeaux d'alerte et l'encart « Fermetures non prévues en cours » de la Supervision.
+
 ## 1.1.0 – 30/11/2026
 - **Bandeaux d'alerte en direct** (page ouverte) pour les actions des autres utilisateurs : fermeture non prévue (bandeau rouge persistant, à fermer), réouverture (bandeau vert, disparaît après 10 s), fermeture planifiée (message discret).
 - Un responsable d'établissement ne reçoit que les alertes de ses piscines ; l'auteur de l'action n'est pas alerté.

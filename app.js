@@ -87,14 +87,14 @@ function badge(){const b=$("#sync");if(!b)return;b.className="sync"+(SY.on?" on"
 b.textContent=SY.on?`● En direct${SY.n>1?" · "+SY.n+" connectés":""}`:"○ Hors ligne";
 b.title=SY.on?"Les modifications des autres utilisateurs apparaissent en direct.":"Connexion temps réel interrompue : reconnexion en cours."}
 /* ===== Bandeaux d'alerte (événements des autres utilisateurs, page ouverte) ===== */
-function banner(cls,msg,at,sticky){const box=$("#alerts"),d=document.createElement("div");d.className="al "+cls;
+function banner(cls,msg,at,sticky){const box=$("#alerts"),d=document.createElement("div");d.className="bn "+cls;
 d.innerHTML=`<span class="am"><b>${esc(msg)}</b><small>${esc(at)}</small></span><button aria-label="Fermer" onclick="this.parentNode.remove()">✕</button>`;
 box.prepend(d);while(box.children.length>4)box.lastChild.remove();if(!sticky)setTimeout(()=>d.remove(),10000)}
 function onLog(l){if(!ME||!l||l.actor_id===ME.id)return;
 if(ME.role=="etab"&&!ME.pools.includes(l.pool_id))return;
 const h=new Date(l.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Paris"})+" · "+l.actor_name;
-if(l.kind=="close")banner("al-ko","⚠️ "+l.message,h,true);
-else if(l.kind=="reopen")banner("al-ok","✅ "+l.message,h,false);
+if(l.kind=="close")banner("bn-ko","⚠️ "+l.message,h,true);
+else if(l.kind=="reopen")banner("bn-ok","✅ "+l.message,h,false);
 else if(l.kind=="plan")toast("📅 "+l.message)}
 function subscribe(){if(CH)return;CH=sb.channel("naiade",{config:{presence:{key:ME.id+"-"+Math.random().toString(36).slice(2,6)}}});
 const kick=()=>{clearTimeout(RT);RT=setTimeout(reload,250)};
@@ -139,13 +139,13 @@ const td=pc(today()),bands=HOL.map(h=>seg(pc(h[1]),pc(h[2]),"hol",`${h[0]} (zone
 let yh="",mh="";for(let y=ws.getFullYear();y<=we.getFullYear();y++){const a=pcd(new Date(y,0,1)),b=pcd(new Date(y+1,0,1));yh+=seg(a,b,"yr",y,Math.min(100,b)-Math.max(0,a)>5?y:"")}
 for(let i=0;i<pspan;i++){const a=new Date(ws.getFullYear(),ws.getMonth()+i,1),b=new Date(ws.getFullYear(),ws.getMonth()+i+1,1);mh+=`<div class="mo" style="left:${pcd(a)}%;width:${pcd(b)-pcd(a)}%">${pspan<=12?MN[a.getMonth()]:"JFMAMJJASOND"[a.getMonth()]}</div>`}
 const G={};S.ev.filter(e=>e.kind=="p").forEach(e=>{const k=[e.pid,e.start,e.end,e.motif].join("|");(G[k]=G[k]||[]).push(e)});const gl=Object.values(G).sort((a,b)=>a[0].start<b[0].start?-1:1);
-const bars=p=>gl.filter(g=>g[0].pid==p.id).map(g=>{const e=g[0];return seg(pc(e.start),pcd(new Date(new Date(e.end+"T00:00").getTime()+864e5)),"bp"+(g.length>=p.basins.length?"":" part"),`${e.motif} : ${fdd(e.start)} → ${fdd(e.end)} (${g.length>=p.basins.length?"tous les bassins":g.map(x=>bas(x.bid).b.name).join(", ")})`)}).join("");
+const bbars=b=>S.ev.filter(e=>e.kind=="p"&&e.bid==b.id).sort((x,y)=>x.start<y.start?-1:1).map(e=>seg(pc(e.start),pcd(new Date(new Date(e.end+"T00:00").getTime()+864e5)),"bp",`${esc(b.name)} — ${e.motif} : ${fdd(e.start)} → ${fdd(e.end)}${e.note?" ("+esc(e.note)+")":""}`,"",`background:${PC[e.motif]||PC.Autre}`)).join("");
 const lo=ws.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),hi=new Date(we-864e5).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
 const form=ro?"":`<div class="card fm"><h2>Planifier une fermeture</h2><div class="f"><label>Piscine<select id="pp" onchange="fillB()">${S.pools.map(p=>`<option value="${p.id}">${p.name}</option>`).join("")}</select></label><label>Bassin<select id="pb"></select></label><label>Pré-remplir : vacances zone C<select onchange="preHol(this.value)"><option value="">—</option>${HOL.map((h,i)=>h[2]>=today()?`<option value="${i}">${h[0]} ${h[1].slice(0,4)==h[2].slice(0,4)?h[1].slice(0,4):h[1].slice(0,4)+"-"+h[2].slice(0,4)}</option>`:"").join("")}</select></label><label>Du<input type="date" id="ps"></label><label>Au<input type="date" id="pe"></label><label>Motif<select id="pm">${opts(MOP)}</select></label><label>Précision<input id="pn"></label><button class="btn pri" onclick="addPlan()">Ajouter</button></div></div>`;
 return form+`<div class="card"><div class="row" style="border:0;padding-top:0"><h2 class="n" style="margin:0">Planning <span class="mu">· ${lo} → ${hi}</span></h2><button class="btn sm" onclick="goYear()">Année en cours</button><button class="btn sm" onclick="goNow()">Mois en cours</button><button class="btn sm" onclick="shift(-1)">←</button><button class="btn sm" onclick="shift(1)">→</button><span class="mu">Zoom ${pspan} mois</span><button class="btn sm" title="Afficher moins de mois" onclick="zoom(-1)" ${pspan==ZL[0]?"disabled":""}>＋</button><button class="btn sm" title="Afficher plus de mois" onclick="zoom(1)" ${pspan==ZL[4]?"disabled":""}>－</button></div>
 <div class="sc"><div class="gt"><div class="gr"><div class="gl"></div><div class="tr hd">${yh}</div></div><div class="gr"><div class="gl"></div><div class="tr hd">${mh}</div></div>
-${vis().map(p=>`<div class="gr"><div class="gl" title="${p.name}">${p.name}</div><div class="tr">${bands}${bars(p)}</div></div>`).join("")}</div></div>
-<div class="lg">${MOP.map(m=>`<span><i style="background:${PC[m]}"></i>${m}</span>`).join("")}<span><i style="background:#888;opacity:.5"></i>Certains bassins seulement</span><span><i style="background:var(--ac);opacity:.3"></i>Vacances scolaires zone C</span><span><i style="background:var(--ko);width:3px"></i>Aujourd’hui</span></div>
+${vis().map(p=>`<div class="gr ph"><div class="gl" title="${esc(p.name)}">${esc(p.name)}</div><div class="tr ln">${bands}</div></div>`+p.basins.map(b=>`<div class="gr pb"><div class="gl" title="${esc(b.name)}">${esc(b.name)}</div><div class="tr ln">${bands}${bbars(b)}</div></div>`).join("")).join("")}</div></div>
+<div class="lg">${MOP.map(m=>`<span><i style="background:${PC[m]}"></i>${m}</span>`).join("")}<span><i style="background:var(--ac);opacity:.3"></i>Vacances scolaires zone C</span><span><i style="background:var(--ko);width:3px"></i>Aujourd’hui</span></div>
 <p class="mu" style="margin:6px 0 0">Vacances zone C publiées officiellement jusqu’à l’été 2028 ; au-delà, à compléter à la parution des arrêtés (fin de l’été 2028 indicative).</p></div>
 <div class="card"><h2>Fermetures planifiées (${gl.length})</h2><div class="ls">${gl.map(g=>{const e=g[0],p=S.pools.find(p=>p.id==e.pid);return`<div class="row"><span class="n"><i class="sw" style="background:${PC[e.motif]||PC.Autre}"></i><b>${p.name}</b> · ${g.length>=p.basins.length?"tous bassins":g.map(x=>bas(x.bid).b.name).join(", ")}<br><span class="mu">${fdd(e.start)} → ${fdd(e.end)} · ${e.motif}${e.note?" · "+e.note:""}</span></span>${ro?"":`<button class="btn sm ko" onclick="delPlan(${JSON.stringify(g.map(x=>x.id)).replace(/"/g,"'")})">Supprimer</button>`}</div>`}).join("")||"<p class='mu'>Aucune.</p>"}</div></div>`}
 let DP="all";
