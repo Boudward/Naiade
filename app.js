@@ -46,6 +46,15 @@ async function setRole(id,role){const{error}=await sb.from("profiles").update({r
 async function togglePool(uid,pid,on){const q=on?sb.from("pool_managers").insert({user_id:uid,pool_id:pid}):sb.from("pool_managers").delete().eq("user_id",uid).eq("pool_id",pid);
 const{error}=await q;if(error)toast("⚠️ "+error.message);await reload()}
 
+/* ===== Administration des piscines et bassins (admin) ===== */
+async function dbw(q){const{error}=await q;if(error)toast("⚠️ "+(/duplicate|unique/i.test(error.message)?"Ce nom existe déjà.":error.message));else toast("Enregistré");await reload()}
+const updPool=(id,f,v)=>{v=v.trim();if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("pools").update({[f]:f=="sort"?+v||0:v}).eq("id",id))};
+const updBasin=(id,f,v)=>{v=typeof v=="string"?v.trim():v;if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("basins").update({[f]:f=="sort"?+v||0:v}).eq("id",id))};
+function addPool(){const n=$("#np").value.trim(),c=$("#nc").value.trim();if(!n)return toast("Indiquez un nom.");
+dbw(sb.from("pools").insert({name:n,city:c,sort:Math.max(0,...S.all.map(p=>p.sort))+1}))}
+function addBasin(pid){const i=$("#nb-"+pid),n=i.value.trim();if(!n)return toast("Indiquez un nom de bassin.");
+const p=S.all.find(p=>p.id==pid);dbw(sb.from("basins").insert({pool_id:pid,name:n,sort:Math.max(0,...p.basins.map(b=>b.sort))+1}))}
+
 /* ===== Chargement des données ===== */
 async function loadMe(){const{data:{session}}=await sb.auth.getSession();if(!session)return false;
 const{data:p,error}=await sb.from("profiles").select("id,email,full_name,role").eq("id",session.user.id).maybeSingle();
@@ -64,17 +73,17 @@ sb.from("closures").select("id,basin_id,reason,note,start_at,end_at").eq("kind",
 sb.from("activity_log").select("id,at,actor_name,message").order("at",{ascending:false}).limit(40),
 sb.from("notification_prefs").select("on_close,on_reopen,on_plan,channel").eq("user_id",ME.id).maybeSingle(),
 sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date")];
-if(ME.role=="admin")q.push(sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
+if(ME.role=="admin")q.push(sb.from("pools").select("id,name,city,sort,active,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
 const r=await Promise.all(q),bad=r.find(x=>x.error);
 if(bad){toast("⚠️ Chargement impossible : "+bad.error.message);return}
-const[pl,op,pc,uc,lg,pr,ho,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
+const[pl,op,pc,uc,lg,pr,ho,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
 S.pools=(pl.data||[]).map(p=>({id:p.id,name:p.name,city:p.city||"",basins:(p.basins||[]).filter(b=>b.active).sort((a,b)=>a.sort-b.sort).map(b=>{pidOf[b.id]=p.id;return{id:b.id,name:b.name,declared:opened.has(b.id)?t:null}})}));
 S.ev=[...(pc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"p",motif:c.reason,note:c.note,start:c.start_date,end:c.end_date})),
 ...(uc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"u",motif:c.reason,note:c.note,start:c.start_at,end:c.end_at}))];
 S.log=(lg.data||[]).map(l=>({t:l.at,who:l.actor_name,msg:l.message}));
 const pf=pr.data||{on_close:true,on_reopen:true,on_plan:true,channel:"email"};S.notif={[ME.id]:{close:pf.on_close,reopen:pf.on_reopen,plan:pf.on_plan,ch:pf.channel}};
 HOL=(ho.data||[]).map(h=>[h.label,h.start_date,h.resume_date]);
-if(us){S.users=us.data||[];S.mgr=mg.data||[]}
+if(us){S.users=us.data||[];S.mgr=mg.data||[];S.all=(ap.data||[]).map(p=>({...p,basins:(p.basins||[]).sort((a,b)=>a.sort-b.sort)}))}
 softRender()}
 
 /* ===== Temps réel (Supabase Realtime) ===== */
@@ -144,12 +153,20 @@ return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en 
 <div class="two">${U.map(u=>{const mine=new Set(S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id)),self=u.id==ME.id;
 return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self?"disabled":""}>${opts(u.role)}</select></div>
 ${u.role=="etab"?`<div class="pks">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mine.has(p.id)?"checked":""} onchange="togglePool('${u.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div>`:""}</div>`}).join("")}</div>`}
+function vPools(){const inp=(v,cb,w)=>`<input value="${esc(v)}" style="${w}" onchange="${cb}">`;
+return`<div class="card"><h2>Piscines et bassins</h2><p class="mu" style="margin:0">Modifiez les noms directement dans les champs (enregistrement automatique en quittant le champ). Les noms servent aussi dans l’historique. Pour retirer une piscine ou un bassin, <b>archivez-le</b> : il disparaît de la supervision et de la déclaration mais son historique est conservé.</p></div>
+<div class="card fm"><h2>Ajouter une piscine</h2><div class="row" style="border:0;gap:8px;flex-wrap:wrap"><input id="np" placeholder="Nom de la piscine"><input id="nc" placeholder="Commune"><button class="btn pri" onclick="addPool()">Ajouter</button></div></div>
+<div class="two">${S.all.map(p=>`<div class="card"${p.active?"":' style="opacity:.6"'}>
+<div class="row" style="border:0;padding-top:0;gap:6px;flex-wrap:wrap">${inp(p.name,`updPool('${p.id}','name',this.value)`,"flex:1 1 160px;font-weight:600")}${inp(p.city||"",`updPool('${p.id}','city',this.value)`,"flex:1 1 110px")}<label class="mu" title="Ordre d’affichage">N°<input type="number" value="${p.sort}" style="width:56px" onchange="updPool('${p.id}','sort',this.value)"></label>
+<button class="btn sm" onclick="updPool('${p.id}','active',${!p.active})">${p.active?"Archiver":"Réactiver"}</button></div>
+${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":";opacity:.6"}">${inp(b.name,`updBasin('${b.id}','name',this.value)`,"flex:1 1 140px")}<input type="number" value="${b.sort}" title="Ordre" style="width:56px" onchange="updBasin('${b.id}','sort',this.value)"><button class="btn sm" onclick="updBasin('${b.id}','active',${!b.active})">${b.active?"Archiver":"Réactiver"}</button></div>`).join("")}
+<div class="row" style="gap:6px;border:0"><input id="nb-${p.id}" placeholder="Nouveau bassin" style="flex:1"><button class="btn sm" onclick="addBasin('${p.id}')">+ Bassin</button></div></div>`).join("")}</div>`}
 function render(){if(!ME)return;$("#me").textContent=`${ME.name} – ${ROLE[ME.role]}`;
 const keep=tab=="plan"?["pp","pb","ps","pe","pm","pn"].map(i=>{const e=document.getElementById(i);return e?[i,e.value]:null}).filter(Boolean):[];
 const T=[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan",canP()?"Planning":"Planning (lecture)","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"],["notif","Notifications","🔔","Alertes"]);
-if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
+if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["pools","Piscines","🏊","Piscines"]);T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
 if(!T.find(t=>t[0]==tab))tab="sup";$("#nav").innerHTML=T.map(([k,l,ic,sh])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><i class="ic">${ic}</i><span class="t1">${l}</span><span class="t2">${sh}</span></button>`).join("");
-$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,notif:vNotif,admin:vAdmin}[tab]();
+$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,notif:vNotif,admin:vAdmin,pools:vPools}[tab]();
 if(tab=="plan"&&canP()){fillB();keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v;if(i=="pp")fillB()}})}}
 
 /* ===== Connexion / inscription ===== */
