@@ -59,7 +59,7 @@ Ouvrir le site sur deux appareils avec deux comptes : une fermeture déclarée s
 
 ## Limites connues du prototype
 - **Non testé de bout en bout sur un vrai projet Supabase** : le SQL a été validé sur PostgreSQL (46 contrôles de droits et d'actions) et l'interface sur un client Supabase simulé, mais pas la bibliothèque Supabase, le temps réel ni l'authentification réels. Prévoir une courte recette (étape 5).
-- La bibliothèque supabase-js est chargée depuis jsDelivr (version figée). Pour s'en passer, télécharger `supabase.js` dans `site/` et adapter la balise `<script>` d'`index.html`.
+- La bibliothèque supabase-js est chargée depuis jsDelivr (dernière version 2.x, compatible avec les clés « publishable »). Pour s'en passer, télécharger `supabase.js` dans `site/` et adapter la balise `<script>` d'`index.html`.
 - Les 30 bassins sont **indicatifs** : à corriger dans la table `basins` (Table Editor) ; les noms des piscines sont à valider.
 - Notifications : alertes **à l'écran** en direct. E-mail via `supabase/functions/notify` (optionnel, **non testé**) : déployer la fonction (`supabase functions deploy notify --no-verify-jwt`), définir les secrets `RESEND_API_KEY`, `MAIL_FROM`, `WEBHOOK_SECRET`, puis créer un *Database Webhook* sur `INSERT` de `activity_log` avec l'en-tête `x-webhook-secret`. SMS et push ne sont pas implémentés.
 - Pas encore de gestion des associations ni du personnel à redéployer.
