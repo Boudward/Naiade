@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.6 – 30/11/2026
+- **Tableau de bord** entièrement repensé : choix de la piscine et de la période (30 jours, 3, 6 ou 12 mois) ; situation du jour (taux d'ouverture et répartition des bassins) ; indicateurs de la période avec comparaison à la période précédente (fermetures non prévues, bassins touchés, durée cumulée et moyenne) ; graphiques : fermetures par semaine ou par mois, par motif, par piscine (ou par bassin), durée des fermetures, jour de début, fermetures planifiées à venir sur 13 mois (journées de bassins fermées) ; tableau des dernières fermetures non prévues. Info-bulle au survol de chaque barre.
+
 ## 1.1.5 – 30/11/2026
 - **Déclarer** : l'affichage est centré, notamment quand une ou deux piscines seulement sont affichées (largeur limitée, plus lisible sur grand écran).
 

@@ -152,14 +152,63 @@ ${vis().map(p=>`<div class="gr ph"><div class="gl" title="${esc(p.name)}">${esc(
 <div class="lg">${MOP.map(m=>`<span><i style="background:${PC[m]}"></i>${m}</span>`).join("")}<span><i style="background:var(--ac);opacity:.3"></i>Vacances scolaires zone C</span><span><i style="background:var(--ko);width:3px"></i>Aujourd’hui</span></div>
 <p class="mu" style="margin:6px 0 0">Vacances zone C publiées officiellement jusqu’à l’été 2028 ; au-delà, à compléter à la parution des arrêtés (fin de l’été 2028 indicative).</p></div>
 <div class="card"><h2>Fermetures planifiées (${gl.length})</h2><div class="ls">${gl.map(g=>{const e=g[0],p=S.pools.find(p=>p.id==e.pid);return`<div class="row"><span class="n"><i class="sw" style="background:${PC[e.motif]||PC.Autre}"></i><b>${p.name}</b> · ${g.length>=p.basins.length?"tous bassins":g.map(x=>bas(x.bid).b.name).join(", ")}<br><span class="mu">${fdd(e.start)} → ${fdd(e.end)} · ${e.motif}${e.note?" · "+e.note:""}</span></span>${ro?"":`<button class="btn sm ko" onclick="delPlan(${JSON.stringify(g.map(x=>x.id)).replace(/"/g,"'")})">Supprimer</button>`}</div>`}).join("")||"<p class='mu'>Aucune.</p>"}</div></div>`}
-let DP="all";
-function vDash(){const Q=vis();if(DP!="all"&&!Q.some(p=>p.id==DP))DP="all";const one=DP!="all"?Q.find(p=>p.id==DP):Q.length==1?Q[0]:null,ids=new Set((DP=="all"?Q:[one]).map(p=>p.id));
-const sel=Q.length>1?`<div class="card"><label class="row" style="border:0;padding:0;gap:8px;flex-wrap:wrap"><b>Piscine</b><select onchange="DP=this.value;render()"><option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>${Q.map(p=>`<option value="${p.id}" ${p.id==DP?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label></div>`:"";
-const t0=Date.now()-30*864e5,E=S.ev.filter(e=>e.kind=="u"&&ids.has(e.pid)&&new Date(e.end||Date.now())>=t0);
-const dur=e=>(new Date(e.end||Date.now())-new Date(e.start))/36e5,tot=E.reduce((a,e)=>a+dur(e),0);
-const grp=f=>{const m={};E.forEach(e=>{const k=f(e);m[k]=m[k]||{n:0,h:0};m[k].n++;m[k].h+=dur(e)});return Object.entries(m).sort((a,b)=>b[1].h-a[1].h)};
-const bars=a=>{const mx=Math.max(1,...a.map(x=>x[1].h));return a.slice(0,8).map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${Math.max(2,v.h/mx*50)}%"></i><span class="mu">${v.n} × · ${v.h.toFixed(1)} h</span></div>`).join("")||"<p class='mu'>Aucune donnée.</p>"};
-return sel+`<div class="grid"><div class="kpi"><small>Fermetures non prévues (30 j)</small><b>${E.length}</b></div><div class="kpi"><small>Heures de fermeture</small><b>${tot.toFixed(0)} h</b></div><div class="kpi"><small>Durée moyenne</small><b>${E.length?(tot/E.length).toFixed(1):0} h</b></div><div class="kpi"><small>En cours</small><b>${E.filter(e=>!e.end).length}</b></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))"><div class="card"><h2>Par motif</h2>${bars(grp(e=>e.motif))}</div><div class="card"><h2>${one?"Par bassin":"Par établissement (top 8)"}</h2>${bars(grp(e=>one?bas(e.bid).b.name:S.pools.find(p=>p.id==e.pid).name))}</div></div>`}
+let DP="all",DPER=90;
+const fH=h=>h<1?Math.max(1,Math.round(h*60))+" min":h<48?String(Math.round(h*10)/10).replace(".",",")+" h":String(Math.round(h/24*10)/10).replace(".",",")+" j";
+const tp=t=>`data-tip="${esc(t)}" tabindex="0"`;
+const hbars=it=>it.length?`<div class="hb">${it.map(i=>`<div class="hbr" ${tp(i.tip)}><span class="hbl" title="${esc(i.l)}">${esc(i.l)}</span><span class="hbt"><i style="width:${Math.max(2,i.v/Math.max(1,it[0].v)*100)}%"></i></span><b>${i.v}</b></div>`).join("")}</div>`:`<p class="mu">Aucune donnée sur la période.</p>`;
+const cols=(it,c)=>{const mx=Math.max(1,...it.map(i=>i.v));return`<div class="cl"><div class="clp">${it.map(i=>`<div class="clc" ${tp(i.tip)}><span class="clv">${i.v==mx&&i.v>0?i.v:""}</span><i style="height:${i.v?Math.max(3,i.v/mx*100):0}%;background:${c}"></i></div>`).join("")}</div><div class="cll">${it.map(i=>`<span>${esc(i.l)}</span>`).join("")}</div></div>`};
+function vDash(){const Q=vis();if(DP!="all"&&!Q.some(p=>p.id==DP))DP="all";
+const one=DP!="all"?Q.find(p=>p.id==DP):Q.length==1?Q[0]:null,sc=one?[one]:Q,ids=new Set(sc.map(p=>p.id)),B=sc.flatMap(p=>p.basins);
+const sel=`<div class="card dfl"><label>Piscine <select onchange="DP=this.value;render()">${Q.length>1?`<option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>`:""}${Q.map(p=>`<option value="${p.id}" ${p.id==DP?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
+<label>Période <select onchange="DPER=+this.value;render()">${[[30,"30 derniers jours"],[90,"3 derniers mois"],[180,"6 derniers mois"],[365,"12 derniers mois"]].map(([v,l])=>`<option value="${v}" ${v==DPER?"selected":""}>${l}</option>`).join("")}</select></label></div>`;
+const now=Date.now(),t1=now,t0=now-DPER*864e5,tp0=t0-DPER*864e5,dur=e=>((e.end?new Date(e.end).getTime():now)-new Date(e.start).getTime())/36e5;
+const U=S.ev.filter(e=>e.kind=="u"&&ids.has(e.pid)),E=U.filter(e=>{const t=new Date(e.start).getTime();return t>=t0&&t<=t1}),nPrev=U.filter(e=>{const t=new Date(e.start).getTime();return t>=tp0&&t<t0}).length;
+const hs=E.map(dur),tot=hs.reduce((a,b)=>a+b,0),avg=E.length?tot/E.length:0,touched=new Set(E.map(e=>e.bid)).size;
+/* aujourd'hui */
+const c={ok:0,ko:0,pl:0,na:0};B.forEach(b=>c[st(b).k]++);const nb=B.length||1;
+const TD=[["ok","✅ Ouverts",c.ok],["ko","⛔ Fermés (non prévu)",c.ko],["pl","📅 Fermés (planifié)",c.pl],["na","❔ Non déclarés",c.na]];
+const today=`<div class="card"><h2>Aujourd’hui · ${B.length} bassin${B.length>1?"s":""}</h2><div class="dtd"><div class="dhero"><b>${Math.round(c.ok/nb*100)} %</b><span>des bassins ouverts</span></div><div class="dseg"><div class="segbar">${TD.filter(x=>x[2]).map(([k,l,n])=>`<i class="sg-${k}" style="flex:${n}" ${tp(l+" : "+n)}></i>`).join("")}</div><div class="seglg">${TD.map(([k,l,n])=>`<span><i class="sg-${k}"></i>${l} <b>${n}</b></span>`).join("")}</div></div></div></div>`;
+/* indicateurs de la période */
+const cmp=DPER*2<=395,dl=cmp?E.length-nPrev:0,delta=!cmp?"":nPrev||E.length?(dl==0?"= à la période précédente":`${dl>0?"▲ +":"▼ −"}${Math.abs(dl)} vs période précédente (${nPrev})`):"Aucune fermeture";
+const kpi=`<div class="dk"><div class="kpi"><small>Fermetures non prévues</small><b>${E.length}</b><span class="${dl>0?"c-ko":dl<0?"c-ok":"mu"}">${delta}</span></div>
+<div class="kpi"><small>Bassins touchés</small><b>${touched} / ${B.length}</b><span class="mu">au moins une fermeture</span></div>
+<div class="kpi"><small>Durée cumulée</small><b>${fH(tot)}</b><span class="mu">de fermeture non prévue</span></div>
+<div class="kpi"><small>Durée moyenne</small><b>${E.length?fH(avg):"–"}</b><span class="mu">par fermeture</span></div></div>`;
+/* évolution */
+const wk=DPER<=90,bk=[],keyOf=d=>{const x=new Date(d);if(wk){const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);x.setHours(0,0,0,0);return x.getTime()}return new Date(x.getFullYear(),x.getMonth(),1).getTime()};
+for(let d=new Date(keyOf(t0));d.getTime()<=t1;wk?d.setDate(d.getDate()+7):d.setMonth(d.getMonth()+1))bk.push({k:d.getTime(),n:0,h:0});
+E.forEach(e=>{const b=bk.find(x=>x.k==keyOf(e.start));if(b){b.n++;b.h+=dur(e)}});
+const evo=bk.map((b,i)=>{const d=new Date(b.k);return{v:b.n,l:wk?(i%2==0||bk.length<8?String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"):""):MN[d.getMonth()],tip:(wk?"Semaine du "+d.toLocaleDateString("fr-FR"):d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}))+"\n"+b.n+" fermeture"+(b.n>1?"s":"")+(b.n?" · "+fH(b.h):"")}});
+/* motifs, piscines/bassins */
+const grp=(f,tipf)=>{const m={};E.forEach(e=>{const k=f(e);(m[k]=m[k]||{n:0,h:0}).n++;m[k].h+=dur(e)});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n||b[1].h-a[1].h).slice(0,8).map(([k,x])=>({l:k,v:x.n,tip:k+"\n"+x.n+" fermeture"+(x.n>1?"s":"")+" · "+fH(x.h)}))};
+const byM=grp(e=>e.motif),byP=one?grp(e=>bas(e.bid).b.name):grp(e=>S.pools.find(p=>p.id==e.pid).name);
+/* durées, jours de semaine */
+const DB=[["< 4 h",0,4],["4 h – 1 j",4,24],["1 – 3 j",24,72],["> 3 j",72,1e9]],dd=DB.map(([l,a,b])=>{const n=hs.filter(h=>h>=a&&h<b).length;return{v:n,l,tip:l+"\n"+n+" fermeture"+(n>1?"s":"")}});
+const JS=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"],jw=JS.map((l,i)=>{const n=E.filter(e=>(new Date(e.start).getDay()+6)%7==i).length;return{v:n,l,tip:["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"][i]+"\n"+n+" fermeture"+(n>1?"s":"")}});
+/* fermetures planifiées à venir : journées de bassins fermées par mois */
+const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1),pm=[];
+for(let i=0;i<13;i++){const a=new Date(m0.getFullYear(),m0.getMonth()+i,1),b=new Date(m0.getFullYear(),m0.getMonth()+i+1,1);let n=0;
+S.ev.filter(e=>e.kind=="p"&&ids.has(e.pid)).forEach(e=>{const s=Math.max(a,new Date(e.start+"T00:00")),f=Math.min(b,new Date(new Date(e.end+"T00:00").getTime()+864e5));if(f>s)n+=Math.round((f-s)/864e5)});
+pm.push({v:n,l:MN[a.getMonth()],tip:a.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+"\n"+n+" journée"+(n>1?"s":"")+" de bassin fermée"+(n>1?"s":"")})}
+/* dernières fermetures */
+const last=[...U].sort((a,b)=>new Date(b.start)-new Date(a.start)).slice(0,8);
+const tbl=last.length?`<div class="sc"><table><thead><tr><th>Début</th><th>Piscine / bassin</th><th>Motif</th><th>Durée</th></tr></thead><tbody>${last.map(e=>{const r=bas(e.bid);return`<tr><td>${fd(e.start)}</td><td>${esc(r?r.p.name+" / "+r.b.name:"")}</td><td>${esc(e.motif)}</td><td>${e.end?fH(dur(e)):'<span class="tag t-ko">en cours</span>'}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="mu">Aucune fermeture non prévue.</p>';
+const unitW=wk?"par semaine":"par mois";
+return sel+today+kpi+`<div class="two dgrid">
+<div class="card"><h2>Fermetures non prévues ${unitW}</h2>${cols(evo,"var(--ac)")}</div>
+<div class="card"><h2>Par motif</h2>${hbars(byM)}</div>
+<div class="card"><h2>${one?"Par bassin":"Par piscine"}</h2>${hbars(byP)}</div>
+<div class="card"><h2>Durée des fermetures</h2>${cols(dd,"var(--ac)")}</div>
+<div class="card"><h2>Jour de début</h2>${cols(jw,"var(--ac)")}</div>
+<div class="card"><h2>Fermetures planifiées à venir</h2><p class="mu" style="margin:0 0 6px">Journées de bassins fermées, par mois (13 mois)</p>${cols(pm,"var(--pl)")}</div>
+</div><div class="card"><h2>Dernières fermetures non prévues</h2>${tbl}</div>`}
+/* info-bulle des graphiques */
+(function(){const t=document.createElement("div");t.id="tip";t.hidden=true;document.body.appendChild(t);
+const show=(el,x,y)=>{t.textContent=el.dataset.tip;t.hidden=false;const w=t.offsetWidth,h=t.offsetHeight;t.style.left=Math.max(6,Math.min(innerWidth-w-6,x+12))+"px";t.style.top=Math.max(6,y-h-12<6?y+16:y-h-12)+"px"};
+document.addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");el?show(el,e.clientX,e.clientY):t.hidden=true});
+document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");el?show(el,e.clientX,e.clientY):t.hidden=true});
+document.addEventListener("focusin",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");if(el){const r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top)}});
+document.addEventListener("focusout",()=>{t.hidden=true})})();
 function vLog(){return`<div class="card"><h2>Journal horodaté des fermetures non prévues</h2><div class="ls">${S.ev.filter(e=>e.kind=="u").sort((a,b)=>a.start<b.start?1:-1).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${x.p.name} / ${x.b.name}</b> · ${e.motif}${e.note?" · "+e.note:""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")}</div></div><div class="card"><h2>Historique des actions</h2><div class="ls">${S.log.slice(0,40).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${l.who} — ${l.msg}</span></div>`).join("")}</div></div>`}
 
 function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
