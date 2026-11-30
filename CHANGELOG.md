@@ -1,0 +1,24 @@
+# Naïade – Historique des versions
+
+Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
+La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
+
+## 1.1.0 – 30/11/2026
+- **Bandeaux d'alerte en direct** (page ouverte) pour les actions des autres utilisateurs : fermeture non prévue (bandeau rouge persistant, à fermer), réouverture (bandeau vert, disparaît après 10 s), fermeture planifiée (message discret).
+- Un responsable d'établissement ne reçoit que les alertes de ses piscines ; l'auteur de l'action n'est pas alerté.
+- Rafraîchissement automatique des données au retour sur la page (utile sur téléphone).
+- Scripts de test hors dépôt : jeu de données fictif sur 6 mois et remise à zéro.
+
+## 1.0.1 – 30/11/2026
+- Tableau de bord par piscine : liste « Piscine » (toutes / une piscine) pour tous les profils ; un responsable d'établissement est limité à ses piscines. Vue « Par bassin » quand une piscine est choisie.
+- Onglet « Planning » (suppression de « (lecture) »).
+- Affichage de la version sous le titre.
+
+## 1.0.0 – 30/11/2026 (première mise en ligne, GitHub Pages + Supabase)
+Fonctions livrées avant la numérotation :
+- Comptes et rôles : en attente, responsable d'établissement, responsable de secteur, superviseur (lecture seule), admin ; validation des comptes par l'admin.
+- Supervision (état en direct par piscine et bassin), déclaration d'ouverture / fermeture non prévue / réouverture, planning annuel des fermetures planifiées (vacances zone C), tableau de bord, journal horodaté.
+- Administration : utilisateurs (rôles, rattachement des responsables aux piscines) et piscines / bassins (renommer, ordonner, ajouter, archiver, supprimer un bassin).
+- Temps réel entre appareils, QR code d'accès, icône d'application Android/iOS, affichage smartphone adapté.
+- Responsable d'établissement : pas d'onglet Supervision, planning limité à ses piscines.
+- Notifications par e-mail / SMS / push : retirées (non prêtes).

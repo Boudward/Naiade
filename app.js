@@ -86,13 +86,24 @@ softRender()}
 function badge(){const b=$("#sync");if(!b)return;b.className="sync"+(SY.on?" on":"");
 b.textContent=SY.on?`● En direct${SY.n>1?" · "+SY.n+" connectés":""}`:"○ Hors ligne";
 b.title=SY.on?"Les modifications des autres utilisateurs apparaissent en direct.":"Connexion temps réel interrompue : reconnexion en cours."}
+/* ===== Bandeaux d'alerte (événements des autres utilisateurs, page ouverte) ===== */
+function banner(cls,msg,at,sticky){const box=$("#alerts"),d=document.createElement("div");d.className="al "+cls;
+d.innerHTML=`<span class="am"><b>${esc(msg)}</b><small>${esc(at)}</small></span><button aria-label="Fermer" onclick="this.parentNode.remove()">✕</button>`;
+box.prepend(d);while(box.children.length>4)box.lastChild.remove();if(!sticky)setTimeout(()=>d.remove(),10000)}
+function onLog(l){if(!ME||!l||l.actor_id===ME.id)return;
+if(ME.role=="etab"&&!ME.pools.includes(l.pool_id))return;
+const h=new Date(l.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Paris"})+" · "+l.actor_name;
+if(l.kind=="close")banner("al-ko","⚠️ "+l.message,h,true);
+else if(l.kind=="reopen")banner("al-ok","✅ "+l.message,h,false);
+else if(l.kind=="plan")toast("📅 "+l.message)}
 function subscribe(){if(CH)return;CH=sb.channel("naiade",{config:{presence:{key:ME.id+"-"+Math.random().toString(36).slice(2,6)}}});
 const kick=()=>{clearTimeout(RT);RT=setTimeout(reload,250)};
 ["closures","openings","pools","basins","profiles","pool_managers"].forEach(t=>CH.on("postgres_changes",{event:"*",schema:"public",table:t},kick));
-CH.on("postgres_changes",{event:"INSERT",schema:"public",table:"activity_log"},kick);
+CH.on("postgres_changes",{event:"INSERT",schema:"public",table:"activity_log"},p=>{onLog(p.new);kick()});
 CH.on("presence",{event:"sync"},()=>{SY.n=Object.keys(CH.presenceState()).length;badge()});
 CH.subscribe(async s=>{const was=SY.on;SY.on=s==="SUBSCRIBED";if(!SY.on)SY.down=true;badge();
 if(SY.on){await CH.track({u:ME.name});if(SY.down&&!was){SY.down=false;reload()}}})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME&&sb)reload()});
 function teardown(keepSession){clearTimeout(RT);if(CH){sb.removeChannel(CH);CH=null}SY.on=false;SY.n=0;if(!keepSession){ME=null;bootedFor=null}}
 
 /* ===== Rendu ===== */
