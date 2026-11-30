@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.4 – 30/11/2026
+- **Planning** : doubles flèches « et » pour décaler l'affichage de 6 mois ; les flèches simples décalent d'un mois.
+- **Planning** : l'affichage débute par défaut le mois précédant la date du jour (« Mois en cours » y revient).
+
 ## 1.1.3 – 30/11/2026
 - Un clic sur le numéro de version (sous le titre) ouvre une fenêtre avec l'historique détaillé de toutes les versions, de la plus récente à la plus ancienne.
 

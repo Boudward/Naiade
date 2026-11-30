@@ -13,7 +13,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 /* ===== État (cache local des données Supabase) ===== */
 let sb=null,ME=null,CH=null,RT=null,bootedFor=null,pollT=null;
 let S={pools:[],ev:[],log:[],users:[],mgr:[],me:null},HOL=[];
-let tab="sup",F="all",pend=null,pstart=new Date(new Date().getFullYear(),0,1),pspan=12;
+const prevMonth=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth()-1,1)};
+let tab="sup",F="all",pend=null,pstart=prevMonth(),pspan=12;
 const SY={on:false,n:0,defer:false,down:false};
 const me=()=>ME;
 const canD=()=>["etab","admin"].includes(ME.role),canP=()=>["secteur","admin"].includes(ME.role);
@@ -112,9 +113,9 @@ function softRender(){const a=document.activeElement;if(a&&a.closest&&a.closest(
 document.addEventListener("focusout",()=>{if(SY.defer&&ME){SY.defer=false;setTimeout(render,50)}});
 function fillB(){const p=S.pools.find(p=>p.id==$("#pp").value)||S.pools[0];$("#pb").innerHTML='<option value="all">Tous les bassins</option>'+p.basins.map(b=>`<option value="${b.id}">${b.name}</option>`).join("")}
 function preHol(i){if(i==="")return;const h=HOL[i];$("#ps").value=h[1];$("#pe").value=new Date(new Date(h[2]+"T00:00:00Z")-864e5).toISOString().slice(0,10)}
-function zoom(d){pspan=ZL[Math.min(4,Math.max(0,ZL.indexOf(pspan)+d))];const t=new Date(),e=new Date(pstart.getFullYear(),pstart.getMonth()+pspan,1);if(t<pstart||t>=e)pstart=new Date(t.getFullYear(),t.getMonth(),1);render()}
-function shift(k){pstart=new Date(pstart.getFullYear(),pstart.getMonth()+k*Math.max(1,Math.round(pspan/2)),1);render()}
-function goNow(){const t=new Date();pstart=new Date(t.getFullYear(),t.getMonth(),1);render()}
+function zoom(d){pspan=ZL[Math.min(4,Math.max(0,ZL.indexOf(pspan)+d))];const t=new Date(),e=new Date(pstart.getFullYear(),pstart.getMonth()+pspan,1);if(t<pstart||t>=e)pstart=prevMonth();render()}
+function shift(k){pstart=new Date(pstart.getFullYear(),pstart.getMonth()+k,1);render()}
+function goNow(){pstart=prevMonth();render()}
 function goYear(){pstart=new Date(new Date().getFullYear(),0,1);render()}
 const opts=a=>a.map(x=>`<option>${x}</option>`).join("");
 const chip=b=>{const s=st(b);return`<span class="ch t-${s.k}" title="${s.l}${s.e?" · depuis le "+fd(s.e.start):""}">${b.name}</span>`};
@@ -145,7 +146,7 @@ const G={};S.ev.filter(e=>e.kind=="p").forEach(e=>{const k=[e.pid,e.start,e.end,
 const bbars=b=>S.ev.filter(e=>e.kind=="p"&&e.bid==b.id).sort((x,y)=>x.start<y.start?-1:1).map(e=>seg(pc(e.start),pcd(new Date(new Date(e.end+"T00:00").getTime()+864e5)),"bp",`${esc(b.name)} — ${e.motif} : ${fdd(e.start)} → ${fdd(e.end)}${e.note?" ("+esc(e.note)+")":""}`,"",`background:${PC[e.motif]||PC.Autre}`)).join("");
 const lo=ws.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),hi=new Date(we-864e5).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
 const form=ro?"":`<div class="card fm"><h2>Planifier une fermeture</h2><div class="f"><label>Piscine<select id="pp" onchange="fillB()">${S.pools.map(p=>`<option value="${p.id}">${p.name}</option>`).join("")}</select></label><label>Bassin<select id="pb"></select></label><label>Pré-remplir : vacances zone C<select onchange="preHol(this.value)"><option value="">—</option>${HOL.map((h,i)=>h[2]>=today()?`<option value="${i}">${h[0]} ${h[1].slice(0,4)==h[2].slice(0,4)?h[1].slice(0,4):h[1].slice(0,4)+"-"+h[2].slice(0,4)}</option>`:"").join("")}</select></label><label>Du<input type="date" id="ps"></label><label>Au<input type="date" id="pe"></label><label>Motif<select id="pm">${opts(MOP)}</select></label><label>Précision<input id="pn"></label><button class="btn pri" onclick="addPlan()">Ajouter</button></div></div>`;
-return form+`<div class="card"><div class="row" style="border:0;padding-top:0"><h2 class="n" style="margin:0">Planning <span class="mu">· ${lo} → ${hi}</span></h2><button class="btn sm" onclick="goYear()">Année en cours</button><button class="btn sm" onclick="goNow()">Mois en cours</button><button class="btn sm" onclick="shift(-1)">←</button><button class="btn sm" onclick="shift(1)">→</button><span class="mu">Zoom ${pspan} mois</span><button class="btn sm" title="Afficher moins de mois" onclick="zoom(-1)" ${pspan==ZL[0]?"disabled":""}>＋</button><button class="btn sm" title="Afficher plus de mois" onclick="zoom(1)" ${pspan==ZL[4]?"disabled":""}>－</button></div>
+return form+`<div class="card"><div class="row" style="border:0;padding-top:0"><h2 class="n" style="margin:0">Planning <span class="mu">· ${lo} → ${hi}</span></h2><button class="btn sm" onclick="goYear()">Année en cours</button><button class="btn sm" onclick="goNow()">Mois en cours</button><button class="btn sm" title="6 mois en arrière" onclick="shift(-6)">«</button><button class="btn sm" title="1 mois en arrière" onclick="shift(-1)">←</button><button class="btn sm" title="1 mois en avant" onclick="shift(1)">→</button><button class="btn sm" title="6 mois en avant" onclick="shift(6)">»</button><span class="mu">Zoom ${pspan} mois</span><button class="btn sm" title="Afficher moins de mois" onclick="zoom(-1)" ${pspan==ZL[0]?"disabled":""}>＋</button><button class="btn sm" title="Afficher plus de mois" onclick="zoom(1)" ${pspan==ZL[4]?"disabled":""}>－</button></div>
 <div class="sc"><div class="gt"><div class="gr"><div class="gl"></div><div class="tr hd">${yh}</div></div><div class="gr"><div class="gl"></div><div class="tr hd">${mh}</div></div>
 ${vis().map(p=>`<div class="gr ph"><div class="gl" title="${esc(p.name)}">${esc(p.name)}</div><div class="tr ln">${bands}</div></div>`+p.basins.map(b=>`<div class="gr pb"><div class="gl" title="${esc(b.name)}">${esc(b.name)}</div><div class="tr ln">${bands}${bbars(b)}</div></div>`).join("")).join("")}</div></div>
 <div class="lg">${MOP.map(m=>`<span><i style="background:${PC[m]}"></i>${m}</span>`).join("")}<span><i style="background:var(--ac);opacity:.3"></i>Vacances scolaires zone C</span><span><i style="background:var(--ko);width:3px"></i>Aujourd’hui</span></div>
