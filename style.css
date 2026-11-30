@@ -113,3 +113,7 @@ nav .t2{white-space:nowrap;text-overflow:clip;letter-spacing:-.2px}
 #auth{padding:16px 10px}
 .fm .row{flex-wrap:wrap}.fm .row input{flex:1 1 100%}
 }
+
+/* Version affichée sous le titre */
+.hl{display:flex;align-items:center;gap:8px}.ht{display:flex;flex-direction:column;line-height:1.05}
+.ver{font-size:9px;color:var(--mu);opacity:.75;margin:0;letter-spacing:.2px;user-select:none}
