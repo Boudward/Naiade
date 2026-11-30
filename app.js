@@ -12,7 +12,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ===== État (cache local des données Supabase) ===== */
 let sb=null,ME=null,CH=null,RT=null,bootedFor=null,pollT=null;
-let S={pools:[],ev:[],log:[],notif:{},users:[],mgr:[],me:null},HOL=[];
+let S={pools:[],ev:[],log:[],users:[],mgr:[],me:null},HOL=[];
 let tab="sup",F="all",pend=null,pstart=new Date(new Date().getFullYear(),0,1),pspan=12;
 const SY={on:false,n:0,defer:false,down:false};
 const me=()=>ME;
@@ -39,9 +39,6 @@ if(!s||!e||e<s)return toast("Dates invalides.");const p=S.pools.find(p=>p.id==pi
 const ids=(bid=="all"?p.basins:p.basins.filter(b=>b.id==bid)).map(b=>b.id);
 if(await act("plan_closure",{p_basin_ids:ids,p_reason:motif,p_note:note,p_start:s,p_end:e})){$("#pn").value="";toast("Fermeture planifiée enregistrée")}}
 const delPlan=ids=>act("delete_planned",{p_closure_ids:ids});
-async function setN(k,v){const col={close:"on_close",reopen:"on_reopen",plan:"on_plan",ch:"channel"}[k];
-const{error}=await sb.from("notification_prefs").upsert({user_id:ME.id,[col]:v});
-if(error)return toast("⚠️ "+error.message);S.notif[ME.id][k]=v;toast("Préférences enregistrées")}
 async function setRole(id,role){const{error}=await sb.from("profiles").update({role}).eq("id",id);if(error)toast("⚠️ "+error.message);await reload()}
 async function togglePool(uid,pid,on){const q=on?sb.from("pool_managers").insert({user_id:uid,pool_id:pid}):sb.from("pool_managers").delete().eq("user_id",uid).eq("pool_id",pid);
 const{error}=await q;if(error)toast("⚠️ "+error.message);await reload()}
@@ -71,17 +68,15 @@ sb.from("openings").select("basin_id").eq("day",t),
 sb.from("closures").select("id,basin_id,reason,note,start_date,end_date").eq("kind","planifiee"),
 sb.from("closures").select("id,basin_id,reason,note,start_at,end_at").eq("kind","non_prevue").or(`end_at.is.null,end_at.gte.${since}`),
 sb.from("activity_log").select("id,at,actor_name,message").order("at",{ascending:false}).limit(40),
-sb.from("notification_prefs").select("on_close,on_reopen,on_plan,channel").eq("user_id",ME.id).maybeSingle(),
 sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date")];
 if(ME.role=="admin")q.push(sb.from("pools").select("id,name,city,sort,active,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
 const r=await Promise.all(q),bad=r.find(x=>x.error);
 if(bad){toast("⚠️ Chargement impossible : "+bad.error.message);return}
-const[pl,op,pc,uc,lg,pr,ho,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
+const[pl,op,pc,uc,lg,ho,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
 S.pools=(pl.data||[]).map(p=>({id:p.id,name:p.name,city:p.city||"",basins:(p.basins||[]).filter(b=>b.active).sort((a,b)=>a.sort-b.sort).map(b=>{pidOf[b.id]=p.id;return{id:b.id,name:b.name,declared:opened.has(b.id)?t:null}})}));
 S.ev=[...(pc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"p",motif:c.reason,note:c.note,start:c.start_date,end:c.end_date})),
 ...(uc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"u",motif:c.reason,note:c.note,start:c.start_at,end:c.end_at}))];
 S.log=(lg.data||[]).map(l=>({t:l.at,who:l.actor_name,msg:l.message}));
-const pf=pr.data||{on_close:true,on_reopen:true,on_plan:true,channel:"email"};S.notif={[ME.id]:{close:pf.on_close,reopen:pf.on_reopen,plan:pf.on_plan,ch:pf.channel}};
 HOL=(ho.data||[]).map(h=>[h.label,h.start_date,h.resume_date]);
 if(us){S.users=us.data||[];S.mgr=mg.data||[];S.all=(ap.data||[]).map(p=>({...p,basins:(p.basins||[]).sort((a,b)=>a.sort-b.sort)}))}
 softRender()}
@@ -90,11 +85,10 @@ softRender()}
 function badge(){const b=$("#sync");if(!b)return;b.className="sync"+(SY.on?" on":"");
 b.textContent=SY.on?`● En direct${SY.n>1?" · "+SY.n+" connectés":""}`:"○ Hors ligne";
 b.title=SY.on?"Les modifications des autres utilisateurs apparaissent en direct.":"Connexion temps réel interrompue : reconnexion en cours."}
-function onLog(l){if(!ME||l.actor_id===ME.id)return;const k={close:"close",reopen:"reopen",plan:"plan"}[l.kind],n=S.notif[ME.id];if(k&&n&&n[k])toast("🔔 "+l.actor_name+" — "+l.message)}
 function subscribe(){if(CH)return;CH=sb.channel("naiade",{config:{presence:{key:ME.id+"-"+Math.random().toString(36).slice(2,6)}}});
 const kick=()=>{clearTimeout(RT);RT=setTimeout(reload,250)};
 ["closures","openings","pools","basins","profiles","pool_managers"].forEach(t=>CH.on("postgres_changes",{event:"*",schema:"public",table:t},kick));
-CH.on("postgres_changes",{event:"INSERT",schema:"public",table:"activity_log"},p=>{onLog(p.new);kick()});
+CH.on("postgres_changes",{event:"INSERT",schema:"public",table:"activity_log"},kick);
 CH.on("presence",{event:"sync"},()=>{SY.n=Object.keys(CH.presenceState()).length;badge()});
 CH.subscribe(async s=>{const was=SY.on;SY.on=s==="SUBSCRIBED";if(!SY.on)SY.down=true;badge();
 if(SY.on){await CH.track({u:ME.name});if(SY.down&&!was){SY.down=false;reload()}}})}
@@ -143,9 +137,6 @@ const bars=a=>{const mx=Math.max(1,...a.map(x=>x[1].h));return a.slice(0,8).map(
 return`<div class="grid"><div class="kpi"><small>Fermetures non prévues (30 j)</small><b>${E.length}</b></div><div class="kpi"><small>Heures de fermeture</small><b>${tot.toFixed(0)} h</b></div><div class="kpi"><small>Durée moyenne</small><b>${E.length?(tot/E.length).toFixed(1):0} h</b></div><div class="kpi"><small>En cours</small><b>${E.filter(e=>!e.end).length}</b></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))"><div class="card"><h2>Par motif</h2>${bars(grp(e=>e.motif))}</div><div class="card"><h2>Par établissement (top 8)</h2>${bars(grp(e=>S.pools.find(p=>p.id==e.pid).name))}</div></div>`}
 function vLog(){return`<div class="card"><h2>Journal horodaté des fermetures non prévues</h2><div class="ls">${S.ev.filter(e=>e.kind=="u").sort((a,b)=>a.start<b.start?1:-1).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${x.p.name} / ${x.b.name}</b> · ${e.motif}${e.note?" · "+e.note:""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")}</div></div><div class="card"><h2>Historique des actions</h2><div class="ls">${S.log.slice(0,40).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${l.who} — ${l.msg}</span></div>`).join("")}</div></div>`}
 
-function vNotif(){const n=S.notif[ME.id]||{},ck=(k,l)=>`<label class="row" style="gap:8px"><input type="checkbox" ${n[k]?"checked":""} onchange="setN('${k}',this.checked)"> ${l}</label>`;
-return`<div class="card"><h2>Mes notifications</h2>${ck("close","Fermeture non prévue d’un bassin")}${ck("reopen","Réouverture d’un bassin")}${ck("plan","Nouvelle fermeture planifiée")}<div class="row"><span class="n">Canal d’envoi</span><select onchange="setN('ch',this.value)">${[["email","E-mail"],["push","Notification push"],["sms","SMS"]].map(([v,l])=>`<option value="${v}" ${n.ch==v?"selected":""}>${l}</option>`).join("")}</select></div>
-<p class="mu" style="margin:8px 0 0">Les alertes s’affichent en direct dans l’application. L’envoi par e-mail, push ou SMS nécessite la configuration décrite dans le README.</p></div>`}
 function vAdmin(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
 const opts=cur=>Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
 const np=S.users.filter(u=>u.role=="en_attente").length;
@@ -163,10 +154,10 @@ ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":"
 <div class="row" style="gap:6px;border:0"><input id="nb-${p.id}" placeholder="Nouveau bassin" style="flex:1"><button class="btn sm" onclick="addBasin('${p.id}')">+ Bassin</button></div></div>`).join("")}</div>`}
 function render(){if(!ME)return;$("#me").textContent=`${ME.name} – ${ROLE[ME.role]}`;
 const keep=tab=="plan"?["pp","pb","ps","pe","pm","pn"].map(i=>{const e=document.getElementById(i);return e?[i,e.value]:null}).filter(Boolean):[];
-const T=[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan",canP()?"Planning":"Planning (lecture)","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"],["notif","Notifications","🔔","Alertes"]);
+const T=[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan",canP()?"Planning":"Planning (lecture)","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"]);
 if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["pools","Piscines","🏊","Piscines"]);T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
 if(!T.find(t=>t[0]==tab))tab="sup";$("#nav").innerHTML=T.map(([k,l,ic,sh])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><i class="ic">${ic}</i><span class="t1">${l}</span><span class="t2">${sh}</span></button>`).join("");
-$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,notif:vNotif,admin:vAdmin,pools:vPools}[tab]();
+$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,admin:vAdmin,pools:vPools}[tab]();
 if(tab=="plan"&&canP()){fillB();keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v;if(i=="pp")fillB()}})}}
 
 /* ===== Connexion / inscription ===== */
