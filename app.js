@@ -87,14 +87,15 @@ function badge(){const b=$("#sync");if(!b)return;b.className="sync"+(SY.on?" on"
 b.textContent=SY.on?`● En direct${SY.n>1?" · "+SY.n+" connectés":""}`:"○ Hors ligne";
 b.title=SY.on?"Les modifications des autres utilisateurs apparaissent en direct.":"Connexion temps réel interrompue : reconnexion en cours."}
 /* ===== Bandeaux d'alerte (événements des autres utilisateurs, page ouverte) ===== */
-function banner(cls,msg,at,sticky){const box=$("#alerts"),d=document.createElement("div");d.className="bn "+cls;
-d.innerHTML=`<span class="am"><b>${esc(msg)}</b><small>${esc(at)}</small></span><button aria-label="Fermer" onclick="this.parentNode.remove()">✕</button>`;
-box.prepend(d);while(box.children.length>4)box.lastChild.remove();if(!sticky)setTimeout(()=>d.remove(),10000)}
+function banner(cls,title,msg,at,sticky){const box=$("#alerts"),d=document.createElement("div");d.className="bn "+cls;
+d.innerHTML=`<div class="bi"><b>${esc(title)}</b><span>${esc(msg)}</span><small>${esc(at)}</small></div><button class="bx" aria-label="Fermer" title="Fermer">×</button>`;
+d.querySelector(".bx").onclick=()=>d.remove();
+box.prepend(d);while(box.children.length>5)box.lastChild.remove();if(!sticky)setTimeout(()=>d.remove(),12000)}
 function onLog(l){if(!ME||!l||l.actor_id===ME.id)return;
 if(ME.role=="etab"&&!ME.pools.includes(l.pool_id))return;
 const h=new Date(l.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Paris"})+" · "+l.actor_name;
-if(l.kind=="close")banner("bn-ko","⚠️ "+l.message,h,true);
-else if(l.kind=="reopen")banner("bn-ok","✅ "+l.message,h,false);
+if(l.kind=="close")banner("bn-ko","⚠️ Fermeture non prévue",l.message.replace(/^Fermeture non prévue( \(piscine entière\))? : /,"")+(/piscine entière/.test(l.message)?" (piscine entière)":""),h,true);
+else if(l.kind=="reopen")banner("bn-ok","✅ Réouverture",l.message.replace(/^Réouverture( \(tous bassins\))? : /,""),h,false);
 else if(l.kind=="plan")toast("📅 "+l.message)}
 function subscribe(){if(CH)return;CH=sb.channel("naiade",{config:{presence:{key:ME.id+"-"+Math.random().toString(36).slice(2,6)}}});
 const kick=()=>{clearTimeout(RT);RT=setTimeout(reload,250)};
@@ -127,10 +128,12 @@ const L=Q.filter(p=>F=="all"||p.basins.some(b=>st(b).k==F)),h=Math.ceil(L.length
 const tbl=a=>`<div class="card sc" style="padding:4px 10px"><table>${a.map(p=>`<tr><td class="nm" title="${p.city}"><span class="dot d-${wk(p)}"></span><b>${p.name}</b></td><td>${p.basins.map(chip).join("")}</td></tr>`).join("")}</table></div>`;
 return`<div class="kps">${kp}</div>${al?`<div class="al"><b>Fermetures non prévues en cours</b>${al}</div>`:""}${L.length?`<div class="two">${tbl(L.slice(0,h))}${L.length>1?tbl(L.slice(h)):""}</div>`:'<p class="mu">Aucun établissement pour ce filtre.</p>'}`}
 function vDecl(){const Q=vis();if(!Q.length)return"<p>Aucun établissement rattaché.</p>";
-const pick=fn=>`<div class="pick"><span class="mu">Motif de fermeture :</span> ${MOT.map(m=>`<button class="btn sm ko" onclick="${fn(m)}">${m}</button>`).join("")}<button class="btn sm" onclick="pend=null;render()">Annuler</button></div>`;
-const card=p=>{const any=p.basins.some(b=>st(b).k=="ko"),pp=pend=="p:"+p.id;
-return`<div class="card"><div class="row" style="border:0;padding-top:0"><h2 class="n" style="margin:0">${p.name}</h2><button class="btn sm pri" onclick="declareAll('${p.id}')">Tout ouvert</button>${any?`<button class="btn sm" onclick="reopenAll('${p.id}')">Tout rouvrir</button>`:""}<button class="btn sm ko" onclick="pend=${pp?"null":`'p:${p.id}'`};render()">Fermer la piscine</button></div>${pp?pick(m=>`closeP('${p.id}','${m}')`):""}
-${p.basins.map(b=>{const s=st(b),pb=pend=="b:"+b.id;return`<div class="row"><span class="n">${b.name}</span>${tag(s)}${s.k=="ko"?`<button class="btn sm" onclick="reopen('${s.e.id}')">Rouvrir</button>`:`${s.k=="na"?`<button class="btn sm pri" onclick="declareOpen('${b.id}')">Ouvert</button>`:""}<button class="btn sm ko" onclick="pend=${pb?"null":`'b:${b.id}'`};render()">Fermer</button>`}</div>${pb?pick(m=>`closeB('${b.id}','${m}')`):""}`}).join("")}</div>`};
+const pick=fn=>`<div class="mp"><b>Motif de la fermeture</b><div class="mpg">${MOT.map(m=>`<button class="btn ko" onclick="${fn(m)}">${m}</button>`).join("")}</div><button class="btn sm" onclick="pend=null;render()">Annuler</button></div>`;
+const info=(b,s)=>s.k=="ko"?`⛔ Fermé · ${esc(s.e.motif)} <span class="mu">depuis ${fd(s.e.start)}</span>`:s.k=="pl"?`📅 Fermé (planifié) · ${esc(s.e.motif)} <span class="mu">jusqu’au ${fdd(s.e.end)}</span>`:s.k=="ok"?"✅ Ouvert aujourd’hui":"❔ Ouverture non déclarée";
+const card=p=>{const ks=p.basins.map(b=>st(b).k),any=ks.includes("ko"),pp=pend=="p:"+p.id,n=ks.filter(k=>k=="ok").length;
+return`<div class="card dp"><div class="dph"><div class="dpt"><h2>${esc(p.name)}</h2><span class="mu">${n} / ${p.basins.length} bassin${p.basins.length>1?"s":""} ouvert${n>1?"s":""}</span></div>
+<div class="dpa"><button class="btn ok" onclick="declareAll('${p.id}')">Tout ouvert</button>${any?`<button class="btn okl" onclick="reopenAll('${p.id}')">Tout rouvrir</button>`:""}<button class="btn cl" onclick="pend=${pp?"null":`'p:${p.id}'`};render()">Fermer la piscine</button></div></div>${pp?pick(m=>`closeP('${p.id}','${m}')`):""}
+${p.basins.map(b=>{const s=st(b),pb=pend=="b:"+b.id;return`<div class="db k-${s.k}"><div class="dbi"><b>${esc(b.name)}</b><span class="dbs">${info(b,s)}</span></div><div class="dba">${s.k=="ko"?`<button class="btn okl" onclick="reopen('${s.e.id}')">Rouvrir</button>`:`${s.k=="na"?`<button class="btn ok" onclick="declareOpen('${b.id}')">Ouvert</button>`:""}<button class="btn cl" onclick="pend=${pb?"null":`'b:${b.id}'`};render()">Fermer</button>`}</div></div>${pb?pick(m=>`closeB('${b.id}','${m}')`):""}`}).join("")}</div>`};
 return`<div class="two">${Q.map(card).join("")}</div>`}
 function vPlan(){const ro=!canP(),ws=pstart,we=new Date(ws.getFullYear(),ws.getMonth()+pspan,1),T=we-ws;
 const pcd=d=>(d-ws)/T*100,pc=s=>pcd(new Date(s+"T00:00"));
