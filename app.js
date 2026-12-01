@@ -1,8 +1,8 @@
 /* Naïade – application web (GitHub Pages + Supabase). Données, droits et journal : voir supabase/migrations. */
 const ROLE={en_attente:"En attente de validation",etab:"Responsable d’établissement",secteur:"Responsable de secteur",admin:"Admin",superviseur:"Superviseur"};
 const MOT=["Pollution","Analyse d’eau non conforme","Contamination bactériologique","Ressources humaines","Panne technique","Autre"];
-const MOP=["Grand nettoyage","Travaux","Vidange","Maintenance","Autre"];
-const PC={"Grand nettoyage":"#1a9a8a","Travaux":"#d9822b","Vidange":"#8e5bd0","Maintenance":"#c2477f","Autre":"#7f8c8d"};
+const MOP=["Grand nettoyage","Travaux","Vidange","Maintenance","Saisonnière"];
+const PC={"Grand nettoyage":"#1a9a8a","Travaux":"#d9822b","Vidange":"#8e5bd0","Maintenance":"#c2477f","Saisonnière":"#3a8fd6","Autre":"#7f8c8d"};
 const MN=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],ZL=[3,6,12,24,36];
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"});   /* AAAA-MM-JJ, heure de Paris (comme la base) */

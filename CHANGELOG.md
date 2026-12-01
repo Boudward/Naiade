@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.9 – 01/12/2026
+- Motif de fermeture planifiée « Autre » remplacé par **« Saisonnière »** (nouvelle couleur bleue dans le planning) ; les fermetures non prévues gardent « Autre ».
+
 ## 1.1.8 – 01/12/2026
 - **Tableau de bord** : graphiques plus proches d'Excel : axes gradués avec quadrillage, valeur affichée sur chaque barre, titre d'unité, barres dégradées aux coins arrondis (histogrammes verticaux et barres horizontales).
 
