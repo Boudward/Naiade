@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.11 – 01/12/2026
+- **Journal** : filtre « Piscines affichées » (cases à cocher, boutons « Tout sélectionner » et « Aucune ») appliqué aux fermetures non prévues et à l'historique des actions ; replié par défaut sur téléphone, avec grandes zones de toucher. Le journal d'un responsable d'établissement est limité à ses piscines. L'historique charge jusqu'à 300 actions (100 affichées).
+
 ## 1.1.10 – 01/12/2026
 - **Planning** : dans la liste des fermetures planifiées, un responsable d'établissement ne voit que les fermetures de ses piscines.
 

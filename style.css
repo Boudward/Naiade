@@ -201,3 +201,11 @@ nav .t2{white-space:nowrap;text-overflow:clip;letter-spacing:-.2px}
 a.ch.lk,a.plk{text-decoration:none;color:inherit}a.ch.lk{cursor:pointer}a.ch.lk:hover{filter:brightness(.95);box-shadow:0 0 0 2px var(--ac)}
 a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .dc0{max-width:700px;margin:0 auto 10px}
+
+/* Journal : filtre des piscines */
+.lf{padding:10px 14px}.lf summary{cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none;min-height:32px}.lf summary::-webkit-details-marker{display:none}
+.lf summary::after{content:"▾";margin-left:auto;color:var(--mu)}.lf[open] summary::after{content:"▴"}
+.lfb{display:flex;gap:8px;margin:8px 0}.lfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px}
+.lfc{display:flex;gap:8px;align-items:center;padding:6px 4px;font-size:14px;border-radius:8px}.lfc:hover{background:var(--nab)}.lfc input{width:18px;height:18px;flex:none}
+@media(max-width:700px){.lfb .btn{flex:1;min-height:44px}.lfg{grid-template-columns:1fr 1fr;gap:0 8px}.lfc{min-height:44px;font-size:13.5px;line-height:1.2}
+.lf .row,#v .row{flex-wrap:wrap}}

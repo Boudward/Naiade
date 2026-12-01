@@ -215,8 +215,16 @@ document.addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.
 document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");el?show(el,e.clientX,e.clientY):t.hidden=true});
 document.addEventListener("focusin",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");if(el){const r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top)}});
 document.addEventListener("focusout",()=>{t.hidden=true})})();
-function vLog(){return`<div class="card"><h2>Journal horodaté des fermetures non prévues</h2><div class="ls">${S.ev.filter(e=>e.kind=="u").sort((a,b)=>a.start<b.start?1:-1).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${x.p.name} / ${x.b.name}</b> · ${e.motif}${e.note?" · "+e.note:""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")}</div></div><div class="card"><h2>Historique des actions</h2><div class="ls">${S.log.slice(0,40).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${l.who} — ${l.msg}</span></div>`).join("")}</div></div>`}
-
+let LX=new Set(),LO=innerWidth>700;
+const logToggle=(id,on)=>{on?LX.delete(id):LX.add(id);render()},logAll=on=>{LX=on?new Set():new Set(vis().map(p=>p.id));render()};
+function vLog(){const Q=vis(),mine=new Set(Q.map(p=>p.id));[...LX].forEach(id=>{if(!mine.has(id))LX.delete(id)});
+const okP=pid=>pid?(mine.has(pid)&&!LX.has(pid)):true,n=Q.filter(p=>!LX.has(p.id)).length;
+const flt=`<details class="card lf" ${LO?"open":""} ontoggle="LO=this.open"><summary><b>Piscines affichées</b> <span class="tag t-${n==Q.length?"ok":n?"pl":"ko"}">${n} / ${Q.length}</span></summary>
+<div class="lfb"><button class="btn sm" onclick="logAll(true)">Tout sélectionner</button><button class="btn sm" onclick="logAll(false)">Aucune</button></div>
+<div class="lfg">${Q.map(p=>`<label class="lfc"><input type="checkbox" ${LX.has(p.id)?"":"checked"} onchange="logToggle('${p.id}',this.checked)"><span>${esc(p.name)}</span></label>`).join("")}</div></details>`;
+const E=S.ev.filter(e=>e.kind=="u"&&okP(e.pid)).sort((a,b)=>a.start<b.start?1:-1),A=S.log.filter(l=>okP(l.pid));
+return flt+`<div class="card"><h2>Fermetures non prévues <span class="mu">(${E.length})</span></h2><div class="ls">${E.slice(0,100).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${esc(x.p.name)} / ${esc(x.b.name)}</b> · ${esc(e.motif)}${e.note?" · "+esc(e.note):""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")||'<p class="mu">Aucune fermeture pour cette sélection.</p>'}</div></div>
+<div class="card"><h2>Historique des actions <span class="mu">(${Math.min(A.length,100)})</span></h2><div class="ls">${A.slice(0,100).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${esc(l.who)} — ${esc(l.msg)}</span></div>`).join("")||'<p class="mu">Aucune action pour cette sélection.</p>'}</div></div>`}
 function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
 const opts=cur=>Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
 const np=S.users.filter(u=>u.role=="en_attente").length;
