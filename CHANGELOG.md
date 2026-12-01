@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.10 – 01/12/2026
+- **Planning** : dans la liste des fermetures planifiées, un responsable d'établissement ne voit que les fermetures de ses piscines.
+
 ## 1.1.9 – 01/12/2026
 - Motif de fermeture planifiée « Autre » remplacé par **« Saisonnière »** (nouvelle couleur bleue dans le planning) ; les fermetures non prévues gardent « Autre ».
 
