@@ -118,7 +118,9 @@ function shift(k){pstart=new Date(pstart.getFullYear(),pstart.getMonth()+k,1);re
 function goNow(){pstart=prevMonth();render()}
 function goYear(){pstart=new Date(new Date().getFullYear(),0,1);render()}
 const opts=a=>a.map(x=>`<option>${x}</option>`).join("");
-const chip=b=>{const s=st(b);return`<span class="ch t-${s.k}" title="${s.l}${s.e?" · depuis le "+fd(s.e.start):""}">${b.name}</span>`};
+const chip=(b,pid)=>{const s=st(b),t=`${s.l}${s.e?" · depuis le "+fd(s.e.start):""}`;return canD()&&pid?`<a href="#" class="ch lk t-${s.k}" title="${esc(t)} — ouvrir dans Déclarer" onclick="goDecl('${pid}');return false">${b.name}</a>`:`<span class="ch t-${s.k}" title="${esc(t)}">${b.name}</span>`};
+let DD="all";
+const goDecl=pid=>{DD=pid;pend=null;go("decl");scrollTo(0,0)},goDash=pid=>{DP=pid;go("dash");scrollTo(0,0)};
 
 function vSup(){const Q=vis(),c={ok:0,ko:0,pl:0,na:0};Q.forEach(p=>p.basins.forEach(b=>c[st(b).k]++));
 const tot=c.ok+c.ko+c.pl+c.na,fl=[["all","Tous les bassins",tot,""],["ko","Fermés non prévus",c.ko,"ko"],["pl","Fermés planifiés",c.pl,"pl"],["na","Non déclarés",c.na,"na"],["ok","Ouverts",c.ok,"ok"]];
@@ -126,16 +128,17 @@ const kp=fl.map(([k,l,n,cl])=>`<button class="kp ${F==k?"on":""}" onclick="F='${
 const al=S.ev.filter(e=>e.kind=="u"&&!e.end&&Q.some(p=>p.id==e.pid)).map(e=>{const x=bas(e.bid);return`<div>🔴 <b>${x.p.name}</b> / ${x.b.name} — ${e.motif}${e.note?" ("+e.note+")":""} <span class="mu">depuis le ${fd(e.start)}</span></div>`}).join("");
 const wk=p=>{const k=p.basins.map(b=>st(b).k);return["ko","pl","na"].find(x=>k.includes(x))||"ok"};
 const L=Q.filter(p=>F=="all"||p.basins.some(b=>st(b).k==F)),h=Math.ceil(L.length/2);
-const tbl=a=>`<div class="card sc" style="padding:4px 10px"><table>${a.map(p=>`<tr><td class="nm" title="${p.city}"><span class="dot d-${wk(p)}"></span><b>${p.name}</b></td><td>${p.basins.map(chip).join("")}</td></tr>`).join("")}</table></div>`;
+const tbl=a=>`<div class="card sc" style="padding:4px 10px"><table>${a.map(p=>`<tr><td class="nm" title="${p.city}"><span class="dot d-${wk(p)}"></span><a href="#" class="plk" title="Voir le tableau de bord de cette piscine" onclick="goDash('${p.id}');return false"><b>${p.name}</b></a></td><td>${p.basins.map(b=>chip(b,p.id)).join("")}</td></tr>`).join("")}</table></div>`;
 return`<div class="kps">${kp}</div>${al?`<div class="al"><b>Fermetures non prévues en cours</b>${al}</div>`:""}${L.length?`<div class="two">${tbl(L.slice(0,h))}${L.length>1?tbl(L.slice(h)):""}</div>`:'<p class="mu">Aucun établissement pour ce filtre.</p>'}`}
-function vDecl(){const Q=vis();if(!Q.length)return"<p>Aucun établissement rattaché.</p>";
+function vDecl(){const Q0=vis();if(!Q0.length)return"<p>Aucun établissement rattaché.</p>";if(DD!="all"&&!Q0.some(p=>p.id==DD))DD="all";const Q=DD=="all"?Q0:Q0.filter(p=>p.id==DD);
+const sel=Q0.length>1?`<div class="card dfl dc0"><label>Piscine <select onchange="DD=this.value;render()"><option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>${Q0.map(p=>`<option value="${p.id}" ${p.id==DD?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label></div>`:"";
 const pick=fn=>`<div class="mp"><b>Motif de la fermeture</b><div class="mpg">${MOT.map(m=>`<button class="btn ko" onclick="${fn(m)}">${m}</button>`).join("")}</div><button class="btn sm" onclick="pend=null;render()">Annuler</button></div>`;
 const info=(b,s)=>s.k=="ko"?`⛔ Fermé · ${esc(s.e.motif)} <span class="mu">depuis ${fd(s.e.start)}</span>`:s.k=="pl"?`📅 Fermé (planifié) · ${esc(s.e.motif)} <span class="mu">jusqu’au ${fdd(s.e.end)}</span>`:s.k=="ok"?"✅ Ouvert aujourd’hui":"❔ Ouverture non déclarée";
 const card=p=>{const ks=p.basins.map(b=>st(b).k),any=ks.includes("ko"),pp=pend=="p:"+p.id,n=ks.filter(k=>k=="ok").length;
 return`<div class="card dp"><div class="dph"><div class="dpt"><h2>${esc(p.name)}</h2><span class="mu">${n} / ${p.basins.length} bassin${p.basins.length>1?"s":""} ouvert${n>1?"s":""}</span></div>
 <div class="dpa"><button class="btn ok" onclick="declareAll('${p.id}')">Tout ouvert</button>${any?`<button class="btn okl" onclick="reopenAll('${p.id}')">Tout rouvrir</button>`:""}<button class="btn cl" onclick="pend=${pp?"null":`'p:${p.id}'`};render()">Fermer la piscine</button></div></div>${pp?pick(m=>`closeP('${p.id}','${m}')`):""}
 ${p.basins.map(b=>{const s=st(b),pb=pend=="b:"+b.id;return`<div class="db k-${s.k}"><div class="dbi"><b>${esc(b.name)}</b><span class="dbs">${info(b,s)}</span></div><div class="dba">${s.k=="ko"?`<button class="btn okl" onclick="reopen('${s.e.id}')">Rouvrir</button>`:`${s.k=="na"?`<button class="btn ok" onclick="declareOpen('${b.id}')">Ouvert</button>`:""}<button class="btn cl" onclick="pend=${pb?"null":`'b:${b.id}'`};render()">Fermer</button>`}</div></div>${pb?pick(m=>`closeB('${b.id}','${m}')`):""}`}).join("")}</div>`};
-return`<div class="two dc ${Q.length==2?"n2":Q.length>2?"nm":""}">${Q.map(card).join("")}</div>`}
+return sel+`<div class="two dc ${Q.length==2?"n2":Q.length>2?"nm":""}">${Q.map(card).join("")}</div>`}
 function vPlan(){const ro=!canP(),ws=pstart,we=new Date(ws.getFullYear(),ws.getMonth()+pspan,1),T=we-ws;
 const pcd=d=>(d-ws)/T*100,pc=s=>pcd(new Date(s+"T00:00"));
 const seg=(a,b,cls,t,tx="",sty="")=>{const l=Math.max(0,a),r=Math.min(100,b);return r>l?`<div class="${cls}" style="left:${l}%;width:${r-l}%;${sty}" title="${t}">${tx}</div>`:""};

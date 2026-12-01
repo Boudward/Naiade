@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.7 – 01/12/2026
+- **Supervision** : le nom d'un bassin est un lien vers l'onglet Déclarer filtré sur sa piscine (pour les profils qui peuvent déclarer) ; le nom d'une piscine est un lien vers le tableau de bord filtré sur cette piscine.
+- **Déclarer** : ajout d'un filtre « Piscine » (toutes ou une seule).
+
 ## 1.1.6 – 30/11/2026
 - **Tableau de bord** entièrement repensé : choix de la piscine et de la période (30 jours, 3, 6 ou 12 mois) ; situation du jour (taux d'ouverture et répartition des bassins) ; indicateurs de la période avec comparaison à la période précédente (fermetures non prévues, bassins touchés, durée cumulée et moyenne) ; graphiques : fermetures par semaine ou par mois, par motif, par piscine (ou par bassin), durée des fermetures, jour de début, fermetures planifiées à venir sur 13 mois (journées de bassins fermées) ; tableau des dernières fermetures non prévues. Info-bulle au survol de chaque barre.
 
