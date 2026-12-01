@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.1.8 – 01/12/2026
+- **Tableau de bord** : graphiques plus proches d'Excel : axes gradués avec quadrillage, valeur affichée sur chaque barre, titre d'unité, barres dégradées aux coins arrondis (histogrammes verticaux et barres horizontales).
+
 ## 1.1.7 – 01/12/2026
 - **Supervision** : le nom d'un bassin est un lien vers l'onglet Déclarer filtré sur sa piscine (pour les profils qui peuvent déclarer) ; le nom d'une piscine est un lien vers le tableau de bord filtré sur cette piscine.
 - **Déclarer** : ajout d'un filtre « Piscine » (toutes ou une seule).

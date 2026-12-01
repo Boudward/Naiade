@@ -158,8 +158,11 @@ ${vis().map(p=>`<div class="gr ph"><div class="gl" title="${esc(p.name)}">${esc(
 let DP="all",DPER=90;
 const fH=h=>h<1?Math.max(1,Math.round(h*60))+" min":h<48?String(Math.round(h*10)/10).replace(".",",")+" h":String(Math.round(h/24*10)/10).replace(".",",")+" j";
 const tp=t=>`data-tip="${esc(t)}" tabindex="0"`;
-const hbars=it=>it.length?`<div class="hb">${it.map(i=>`<div class="hbr" ${tp(i.tip)}><span class="hbl" title="${esc(i.l)}">${esc(i.l)}</span><span class="hbt"><i style="width:${Math.max(2,i.v/Math.max(1,it[0].v)*100)}%"></i></span><b>${i.v}</b></div>`).join("")}</div>`:`<p class="mu">Aucune donnée sur la période.</p>`;
-const cols=(it,c)=>{const mx=Math.max(1,...it.map(i=>i.v));return`<div class="cl"><div class="clp">${it.map(i=>`<div class="clc" ${tp(i.tip)}><span class="clv">${i.v==mx&&i.v>0?i.v:""}</span><i style="height:${i.v?Math.max(3,i.v/mx*100):0}%;background:${c}"></i></div>`).join("")}</div><div class="cll">${it.map(i=>`<span>${esc(i.l)}</span>`).join("")}</div></div>`};
+const nice=mx=>{let k=1;for(;;k*=10){for(const m of [1,2,5]){const st=m*k/10>=1?m*k/10:0;if(st>=1&&Math.ceil(mx/st)<=5)return{step:st,top:st*Math.max(2,Math.ceil(mx/st))}}if(k>1e7)return{step:1,top:Math.max(2,mx)}}};
+const hbars=(it,unit)=>{if(!it.length)return`<p class="mu">Aucune donnée sur la période.</p>`;const{step,top}=nice(Math.max(...it.map(i=>i.v))),n=top/step,tk=Array.from({length:n+1},(_,k)=>k*step);
+return`<div class="hb" style="--n:${n}">${unit?`<div class="xcu">${unit}</div>`:""}${it.map(i=>{const w=i.v/top*100;return`<div class="hbr" ${tp(i.tip)}><span class="hbl" title="${esc(i.l)}">${esc(i.l)}</span><span class="hbt"><i class="bar" style="width:${Math.max(1.5,w)}%"></i><b class="${w>88?"in":""}" style="${w>88?`right:calc(100% - ${w}% + 6px)`:`left:${Math.max(1.5,w)}%`}">${i.v}</b></span></div>`}).join("")}<div class="hbr hbx"><span></span><span class="hbt2">${tk.map(t=>`<em style="left:${t/top*100}%">${t}</em>`).join("")}</span></div></div>`};
+const cols=(it,c,unit)=>{const{step,top}=nice(Math.max(1,...it.map(i=>i.v))),n=top/step,tk=Array.from({length:n+1},(_,k)=>k*step);
+return`<div class="cl" style="--c:${c}">${unit?`<div class="xcu">${unit}</div>`:""}<div class="clg"><div class="cly">${tk.map(t=>`<em style="bottom:${t/top*100}%">${t}</em>`).join("")}</div><div class="clp">${tk.map(t=>`<u style="bottom:${t/top*100}%"></u>`).join("")}${it.map(i=>`<div class="clc" ${tp(i.tip)}><span class="clv">${i.v?i.v:""}</span><i class="bar" style="height:${i.v?Math.max(1.5,i.v/top*100):0}%"></i></div>`).join("")}</div></div><div class="clx"><span></span><div class="cll">${it.map(i=>`<span>${esc(i.l)}</span>`).join("")}</div></div></div>`};
 function vDash(){const Q=vis();if(DP!="all"&&!Q.some(p=>p.id==DP))DP="all";
 const one=DP!="all"?Q.find(p=>p.id==DP):Q.length==1?Q[0]:null,sc=one?[one]:Q,ids=new Set(sc.map(p=>p.id)),B=sc.flatMap(p=>p.basins);
 const sel=`<div class="card dfl"><label>Piscine <select onchange="DP=this.value;render()">${Q.length>1?`<option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>`:""}${Q.map(p=>`<option value="${p.id}" ${p.id==DP?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
@@ -198,12 +201,12 @@ const last=[...U].sort((a,b)=>new Date(b.start)-new Date(a.start)).slice(0,8);
 const tbl=last.length?`<div class="sc"><table><thead><tr><th>Début</th><th>Piscine / bassin</th><th>Motif</th><th>Durée</th></tr></thead><tbody>${last.map(e=>{const r=bas(e.bid);return`<tr><td>${fd(e.start)}</td><td>${esc(r?r.p.name+" / "+r.b.name:"")}</td><td>${esc(e.motif)}</td><td>${e.end?fH(dur(e)):'<span class="tag t-ko">en cours</span>'}</td></tr>`}).join("")}</tbody></table></div>`:'<p class="mu">Aucune fermeture non prévue.</p>';
 const unitW=wk?"par semaine":"par mois";
 return sel+today+kpi+`<div class="two dgrid">
-<div class="card"><h2>Fermetures non prévues ${unitW}</h2>${cols(evo,"var(--ac)")}</div>
-<div class="card"><h2>Par motif</h2>${hbars(byM)}</div>
-<div class="card"><h2>${one?"Par bassin":"Par piscine"}</h2>${hbars(byP)}</div>
-<div class="card"><h2>Durée des fermetures</h2>${cols(dd,"var(--ac)")}</div>
-<div class="card"><h2>Jour de début</h2>${cols(jw,"var(--ac)")}</div>
-<div class="card"><h2>Fermetures planifiées à venir</h2><p class="mu" style="margin:0 0 6px">Journées de bassins fermées, par mois (13 mois)</p>${cols(pm,"var(--pl)")}</div>
+<div class="card"><h2>Fermetures non prévues ${unitW}</h2>${cols(evo,"var(--ac)","Nombre de fermetures")}</div>
+<div class="card"><h2>Par motif</h2>${hbars(byM,"Nombre de fermetures")}</div>
+<div class="card"><h2>${one?"Par bassin":"Par piscine"}</h2>${hbars(byP,"Nombre de fermetures")}</div>
+<div class="card"><h2>Durée des fermetures</h2>${cols(dd,"var(--ac)","Nombre de fermetures")}</div>
+<div class="card"><h2>Jour de début</h2>${cols(jw,"var(--ac)","Nombre de fermetures")}</div>
+<div class="card"><h2>Fermetures planifiées à venir</h2><p class="mu" style="margin:0 0 6px">Par mois, sur les 13 prochains mois</p>${cols(pm,"var(--pl)","Journées de bassins fermées")}</div>
 </div><div class="card"><h2>Dernières fermetures non prévues</h2>${tbl}</div>`}
 /* info-bulle des graphiques */
 (function(){const t=document.createElement("div");t.id="tip";t.hidden=true;document.body.appendChild(t);
