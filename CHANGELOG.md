@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.0 – 02/12/2026
+- **Double authentification (MFA)** : bouton 🔐 en haut à droite pour activer, avec QR code, une seconde étape par code à 6 chiffres (application d'authentification). À la connexion, le code est demandé dans un second temps, après le mot de passe.
+- **Obligatoire pour les administrateurs** : sans double authentification ils sont dirigés vers son activation, et ne peuvent pas la désactiver (indiqué à l'écran et dans l'onglet Utilisateurs). Facultative et désactivable pour les autres profils.
+
 ## 1.1.12 – 02/12/2026
 - **Sécurité** : échappement systématique des notes, motifs, noms de piscines et de bassins affichés (correction d'une faille d'injection de script) ; ajout d'une politique de sécurité de contenu (CSP) limitant les sources de scripts et de connexions.
 

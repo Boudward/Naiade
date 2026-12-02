@@ -59,6 +59,9 @@ async function loadMe(){const{data:{session}}=await sb.auth.getSession();if(!ses
 const{data:p,error}=await sb.from("profiles").select("id,email,full_name,role").eq("id",session.user.id).maybeSingle();
 if(error||!p){authView("error","Profil introuvable. Contactez un administrateur."+(error?" ("+error.message+")":""));return false}
 const old=ME&&ME.role;ME={id:p.id,email:p.email,name:p.full_name||p.email,role:p.role,pools:[]};S.me=p.id;
+const A=((await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data)||{};
+if(A.nextLevel=="aal2"&&A.currentLevel!="aal2"){authView("mfa");return false}
+if(p.role=="admin"&&A.nextLevel!="aal2"){authView("enroll");return false}
 if(p.role=="en_attente"){authView("pending");return false}
 if(p.role=="etab"){const{data}=await sb.from("pool_managers").select("pool_id").eq("user_id",p.id);ME.pools=(data||[]).map(x=>x.pool_id)}
 return true}
@@ -228,7 +231,7 @@ return flt+`<div class="card"><h2>Fermetures non prévues <span class="mu">(${E.
 function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
 const opts=cur=>Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
 const np=S.users.filter(u=>u.role=="en_attente").length;
-return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées.</p></div>
+return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées. <b>Les administrateurs doivent activer la double authentification (obligatoire, non désactivable).</b></p></div>
 <div class="two">${U.map(u=>{const mine=new Set(S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id)),self=u.id==ME.id;
 return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self?"disabled":""}>${opts(u.role)}</select></div>
 ${u.role=="etab"?`<div class="pks">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mine.has(p.id)?"checked":""} onchange="togglePool('${u.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div>`:""}</div>`}).join("")}</div>`}
@@ -258,6 +261,8 @@ const box=$("#auth"),logo='<img src="logo.png" class="alogo" alt="">',m=msg?`<p 
 if(mode=="setup")return box.innerHTML=`<div class="card authcard">${logo}<h2>Configuration requise</h2><p>Renseignez <code>SUPABASE_URL</code> et <code>SUPABASE_ANON_KEY</code> dans <code>config.js</code> (voir le README), puis rechargez la page.</p>${m}</div>`;
 if(mode=="error")return box.innerHTML=`<div class="card authcard">${logo}<h2>Naïade</h2>${m}<button class="btn" onclick="signOut()">Se déconnecter</button></div>`;
 if(mode=="pending"){pollT=setInterval(recheck,15000);return box.innerHTML=`<div class="card authcard">${logo}<h2>Compte en attente</h2><p>Votre compte <b>${esc(ME.email)}</b> est créé. Un administrateur doit valider votre accès et vous attribuer un rôle. Cette page se met à jour toute seule.</p><button class="btn pri" onclick="recheck()">Vérifier maintenant</button> <button class="btn" onclick="signOut()">Se déconnecter</button></div>`}
+if(mode=="mfa"){setTimeout(()=>{const i=$("#auth input[name=code]");i&&i.focus()},50);return box.innerHTML=`<form class="card authcard" onsubmit="return doMfa(event)">${logo}<h2>Vérification en deux étapes</h2><p class="mu" style="margin-top:0">Mot de passe accepté. Saisissez maintenant le code à 6 chiffres affiché par votre application d’authentification.</p><label>Code à 6 chiffres<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button class="btn pri" type="submit">Valider</button>${m}<div class="alinks"><a href="#" onclick="signOut();return false">← Changer de compte</a></div></form>`}
+if(mode=="enroll"){box.innerHTML=`<div class="card authcard">${logo}<h2>Sécurisez votre compte</h2><p class="mfn">🔒 La double authentification est <b>obligatoire pour les comptes administrateurs</b> et ne peut pas être désactivée.</p><div id="mfbody"></div><div class="alinks"><a href="#" onclick="signOut();return false">← Se déconnecter</a></div></div>`;return mfaStart($("#mfbody"),true)}
 const T={in:["Connexion","Se connecter"],up:["Créer un compte","Créer mon compte"],forgot:["Mot de passe oublié","Envoyer le lien"],recover:["Nouveau mot de passe","Enregistrer"]}[mode];
 box.innerHTML=`<form class="card authcard" onsubmit="return doAuth(event,'${mode}')">${logo}<h2>${T[0]}</h2><p class="mu" style="margin-top:0">Suivi de l’ouverture des piscines</p>
 ${mode=="up"?'<label>Nom complet<input name="name" autocomplete="name" required></label>':""}
@@ -275,6 +280,30 @@ else if(mode=="forgot"){const{error}=await sb.auth.resetPasswordForEmail(email,{
 else if(mode=="recover"){const{error}=await sb.auth.updateUser({password:pw});if(error)return back(esc(error.message));authView("in","Mot de passe modifié.");await sb.auth.signOut()}
 }catch(e){back("Erreur : "+esc(e.message||e))}
 return false}
+/* ===== Double authentification (TOTP) ===== */
+async function doMfa(ev){ev.preventDefault();const btn=ev.target.querySelector("button[type=submit]"),code=(new FormData(ev.target).get("code")||"").trim();btn.disabled=true;
+try{const{data:l}=await sb.auth.mfa.listFactors(),t=((l&&l.totp)||[])[0];if(!t)return authView("mfa","Aucun facteur d’authentification trouvé.");
+const{error}=await sb.auth.mfa.challengeAndVerify({factorId:t.id,code});if(error)return authView("mfa","Code incorrect ou expiré. Réessayez.");
+recheck()}catch(e){authView("mfa","Erreur : "+esc(e.message||e))}return false}
+async function mfaStart(box,forced){box.innerHTML='<p class="mu">Préparation…</p>';
+try{const{data:l}=await sb.auth.mfa.listFactors();for(const f of ((l&&l.all)||[]).filter(f=>f.status!="verified"))await sb.auth.mfa.unenroll({factorId:f.id});
+const{data,error}=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"Naïade "+Date.now()});if(error)throw error;
+box.innerHTML=`<ol class="mfs"><li>Installez une application d’authentification (Google Authenticator, Microsoft Authenticator, Aegis…).</li><li>Scannez ce QR code avec l’application.</li><li>Saisissez ensuite le code à 6 chiffres qu’elle affiche.</li></ol>
+<div class="qrimg">${QR.svg(data.totp.uri,{border:2})}</div><p class="mu" style="margin:0">Scan impossible ? Clé de saisie manuelle : <code class="mfk">${esc(data.totp.secret)}</code></p>
+<form class="mff" onsubmit="return mfaConfirm(event,'${esc(data.id)}',${forced})"><label>Code à 6 chiffres<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button class="btn pri" type="submit">Activer la double authentification</button><p class="amsg" id="mfe" hidden></p></form>`}
+catch(e){box.innerHTML=`<p class="amsg">Erreur : ${esc(e.message||e)}</p>`}}
+async function mfaConfirm(ev,id,forced){ev.preventDefault();const btn=ev.target.querySelector("button[type=submit]"),code=(new FormData(ev.target).get("code")||"").trim(),e=$("#mfe");btn.disabled=true;
+const{error}=await sb.auth.mfa.challengeAndVerify({factorId:id,code});
+if(error){btn.disabled=false;e.hidden=false;e.textContent="Code incorrect ou expiré. Réessayez.";return false}
+if(forced)recheck();else{toast("Double authentification activée");showMfa()}return false}
+async function showMfa(){$("#mfm").hidden=false;const b=$("#mfbox");b.innerHTML='<p class="mu">Chargement…</p>';
+const{data:l}=await sb.auth.mfa.listFactors(),t=((l&&l.totp)||[])[0];
+if(t)b.innerHTML=`<p><span class="tag t-ok">Activée</span></p><p class="mu">Un code à 6 chiffres vous est demandé à chaque connexion, après votre mot de passe.</p>`+(ME&&ME.role=="admin"?`<p class="mfn">🔒 Obligatoire pour les comptes administrateurs : elle ne peut pas être désactivée.</p>`:`<button class="btn" onclick="mfaOff('${esc(t.id)}')">Désactiver</button>`);
+else b.innerHTML=`<p><span class="tag t-na">Désactivée</span></p><p class="mu">Ajoutez une seconde étape à la connexion : après votre mot de passe, vous saisirez un code à 6 chiffres généré par une application d’authentification.</p><button class="btn pri" onclick="mfaStart($('#mfbox'),false)">Activer</button>`}
+async function mfaOff(id){if(ME&&ME.role=="admin")return;if(!confirm("Désactiver la double authentification de votre compte ?"))return;
+const{error}=await sb.auth.mfa.unenroll({factorId:id});if(error)toast("⚠️ "+error.message);else toast("Double authentification désactivée");showMfa()}
+const hideMfa=()=>{$("#mfm").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key=="Escape")hideMfa()});
 async function recheck(){const s=(await sb.auth.getSession()).data.session;if(!s)return;bootedFor=null;ME=null;boot(s)}
 async function signOut(){teardown();await sb.auth.signOut();authView("in")}
 async function boot(session){if(bootedFor===session.user.id&&ME&&ME.role!="en_attente")return;bootedFor=session.user.id;

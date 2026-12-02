@@ -5,12 +5,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Naïade"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="favicon.png"><link rel="stylesheet" href="style.css"></head><body data-s="auth">
-<header><div class="hl"><img src="logo.png" alt="Naïade" class="logo"><div class="ht"><h1><span>Naïade</span> <small class="sub">· Piscines de Montpellier Méditerranée Métropole</small></h1><button class="ver" id="ver" title="Voir l’historique des versions" onclick="showVer()">v1.1.12</button></div></div>
+<header><div class="hl"><img src="logo.png" alt="Naïade" class="logo"><div class="ht"><h1><span>Naïade</span> <small class="sub">· Piscines de Montpellier Méditerranée Métropole</small></h1><button class="ver" id="ver" title="Voir l’historique des versions" onclick="showVer()">v1.2.0</button></div></div>
 <div class="hx"><span id="sync" class="sync"></span><button id="qrb" class="btn sm" onclick="showQR()"><span aria-hidden="true">📱</span><span class="qt"> Ouvrir sur téléphone (QR code)</span></button>
-<span class="who"><span id="me" class="mu"></span><button class="btn sm" onclick="signOut()">Déconnexion</button></span></div></header>
+<span class="who"><span id="me" class="mu"></span><button class="btn sm" id="mfab" onclick="showMfa()" title="Double authentification" aria-label="Double authentification">🔐</button><button class="btn sm" onclick="signOut()">Déconnexion</button></span></div></header>
 <div id="alerts" role="alert" aria-live="assertive"></div>
 <div id="auth"></div>
 <main><nav id="nav"></nav><div id="v"></div></main><div id="toast"></div>
+<div id="mfm" class="modal" hidden onclick="if(event.target==this)hideMfa()"><div class="card qrcard mfc"><button class="btn sm qrx" onclick="hideMfa()" aria-label="Fermer">✕</button><h2>Double authentification</h2><div id="mfbox"></div></div></div>
 <div id="qrm" class="modal" hidden onclick="if(event.target==this)hideQR()"><div class="card qrcard"><button class="btn sm qrx" onclick="hideQR()" aria-label="Fermer">✕</button><h2>Ouvrir Naïade sur le téléphone</h2><div id="qrbody"></div></div></div>
 <div id="vm" class="modal" hidden onclick="if(event.target==this)hideVer()"><div class="card vcard" role="dialog" aria-label="Historique des versions"><button class="btn sm qrx" onclick="hideVer()" aria-label="Fermer">✕</button><h2>Historique des versions</h2><div id="vbody"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>

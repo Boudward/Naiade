@@ -209,3 +209,11 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .lfc{display:flex;gap:8px;align-items:center;padding:6px 4px;font-size:14px;border-radius:8px}.lfc:hover{background:var(--nab)}.lfc input{width:18px;height:18px;flex:none}
 @media(max-width:700px){.lfb .btn{flex:1;min-height:44px}.lfg{grid-template-columns:1fr 1fr;gap:0 8px}.lfc{min-height:44px;font-size:13.5px;line-height:1.2}
 .lf .row,#v .row{flex-wrap:wrap}}
+
+/* Double authentification */
+.mfn{margin:0;padding:10px 12px;border-radius:8px;background:var(--plb);border:1px solid var(--pl);font-size:13.5px;line-height:1.35;text-align:left}
+.mfc{text-align:left}.mfc .mu{text-align:left}.mfs{margin:0;padding-left:20px;font-size:13.5px;line-height:1.4;text-align:left}.mfs li{margin:3px 0}
+.mfk{word-break:break-all;user-select:all}.mff{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.mff label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}.mff input{padding:10px;font-size:18px;letter-spacing:.3em;text-align:center;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-height:46px}
+.mff .btn,.mfc .btn.pri{min-height:44px}.authcard .qrimg{width:min(240px,70vw)}.authcard .mu,.authcard .mfs{text-align:left}
+#mfab{padding:4px 10px}
