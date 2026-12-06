@@ -3,6 +3,12 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.5 – 07/12/2026
+- **P.O.S.S.** : nouvel onglet pour rédiger le Plan d'Organisation de la Surveillance et des Secours de chaque piscine, à partir d'un plan type de 10 sections modifiable (ajout, suppression, réorganisation).
+- Images (plans, schémas, photos) dans chaque section, avec légendes ; elles sont redimensionnées automatiquement et stockées dans un espace privé.
+- Mise à jour : chaque enregistrement crée une nouvelle version (auteur, date, objet), avec historique consultable et reprise d'une ancienne version ; date de prochaine révision signalée en cas de dépassement ; protection contre les modifications simultanées.
+- Impression / export PDF. Rédaction : administrateurs, responsables de secteur et responsables de l'établissement concerné ; lecture pour tous les profils (dans leur périmètre).
+
 ## 1.2.4 – 06/12/2026
 - Les responsables de secteur ne peuvent plus supprimer de bassin ni de piscine (règle appliquée aussi côté base de données) ; ils disposent d'un bouton « Archiver ». La suppression reste réservée aux administrateurs.
 

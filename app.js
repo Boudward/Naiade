@@ -274,12 +274,97 @@ ${S.sectors.map(x=>`<div class="row" style="gap:6px;flex-wrap:wrap">${inp(x.name
 <button class="btn sm" onclick="updPool('${p.id}','active',${!p.active})">${p.active?"Archiver":"Réactiver"}</button></div>
 ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":";opacity:.6"}">${inp(b.name,`updBasin('${b.id}','name',this.value)`,"flex:1 1 140px")}<input type="number" value="${b.sort}" title="Ordre" style="width:56px" onchange="updBasin('${b.id}','sort',this.value)">${b.active?"":`<button class="btn sm" onclick="updBasin('${b.id}','active',true)">Réactiver</button>`}${ME.role=="admin"?`<button class="btn sm" title="Supprimer le bassin" aria-label="Supprimer le bassin" style="color:#c0392b" onclick="delBasin('${b.id}',this.dataset.n)" data-n="${esc(b.name)}">✕</button>`:b.active?`<button class="btn sm" title="Archiver le bassin (la suppression est réservée aux administrateurs)" onclick="updBasin('${b.id}','active',false)">Archiver</button>`:""}</div>`).join("")}
 <div class="row" style="gap:6px;border:0"><input id="nb-${p.id}" maxlength="100" placeholder="Nouveau bassin" style="flex:1"><button class="btn sm" onclick="addBasin('${p.id}')">+ Bassin</button></div></div>`).join("")}</div>`}
+/* ===== P.O.S.S. : Plan d'Organisation de la Surveillance et des Secours ===== */
+const PTPL=[
+["Présentation de l’établissement","Nature de l’établissement, adresse, coordonnées, horaires d’ouverture au public, fréquentation maximale instantanée (FMI), organisation générale."],
+["Bassins et équipements","Pour chaque bassin : dimensions, profondeurs, capacité d’accueil, particularités (toboggan, pentagliss, jeux d’eau…). Insérez ici les plans de l’établissement."],
+["Personnel de surveillance","Effectif présent selon les périodes, diplômes et qualifications (BNSSA, MNS), dates de recyclage, nom du responsable de la surveillance."],
+["Organisation de la surveillance","Postes de surveillance, zones couvertes, rotations et pauses, règles de remplacement, communication entre surveillants. Insérez le plan des postes de surveillance."],
+["Matériel de surveillance et de secours","Défibrillateur, oxygénothérapie, brancard, matériel de réanimation, trousse de secours, bouées et perches : localisation et contrôle périodique."],
+["Organisation des secours et de l’alerte","Moyen d’alerte (téléphone, numéros 15 / 18 / 112), personne chargée d’alerter, accès des secours, point de rendez-vous, accueil des services de secours."],
+["Conduite à tenir en cas d’accident","Procédure en cas de noyade ou de malaise : sauvetage, dégagement, réanimation, relais des secours, information du responsable, main courante."],
+["Évacuation et situations particulières","Évacuation du bassin et du bâtiment, incendie, orage, pollution de l’eau, intrusion, fermeture d’urgence. Insérez les plans d’évacuation."],
+["Formation, exercices et entraînements","Fréquence des exercices de sauvetage, maintien des acquis, registre des formations et des exercices."],
+["Annexes","Documents complémentaires : plans, affichages, fiches réflexes, numéros utiles, registre de sécurité."]];
+const PS={meta:null,ts:0,pid:null,mode:"list",cur:null,draft:null,dr:"",base:0,note:"",vers:null,busy:false,viewVer:null},SU={};
+const canPoss=pid=>ME.role=="admin"||ME.role=="secteur"||(ME.role=="etab"&&ME.pools.includes(pid));
+const pTpl=()=>({sections:PTPL.map(([t,h],i)=>({id:"s"+(i+1),title:t,hint:h,body:"",images:[]}))});
+const pClone=o=>JSON.parse(JSON.stringify(o));
+function pFmt(t){const L=String(t||"").split("\n"),o=[];let ul=null,pa=[];const fl=()=>{if(pa.length){o.push("<p>"+pa.join("<br>")+"</p>");pa=[]}if(ul){o.push("<ul>"+ul.join("")+"</ul>");ul=null}},
+b=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+for(const l of L){if(/^\s*[-•]\s+/.test(l)){if(pa.length){o.push("<p>"+pa.join("<br>")+"</p>");pa=[]}(ul=ul||[]).push("<li>"+b(l.replace(/^\s*[-•]\s+/,""))+"</li>")}else if(!l.trim())fl();else{if(ul){o.push("<ul>"+ul.join("")+"</ul>");ul=null}pa.push(b(l))}}fl();return o.join("")}
+async function possMeta(force){if(PS.loading||(!force&&PS.meta&&Date.now()-PS.ts<30000))return;PS.loading=true;
+const{data,error}=await sb.from("poss_docs").select("pool_id,version,review_date,updated_at,updated_by_name");PS.loading=false;
+if(!error)PS.meta=Object.fromEntries((data||[]).map(d=>[d.pool_id,d]));else{toast("⚠️ "+error.message);if(!PS.meta)PS.meta={}}PS.ts=Date.now();
+if(tab=="poss")softRender()}
+async function possOpen(pid){PS.pid=pid;PS.mode="view";PS.vers=null;PS.viewVer=null;PS.cur=undefined;render();
+const{data,error}=await sb.from("poss_docs").select("version,content,review_date,updated_at,updated_by_name").eq("pool_id",pid).maybeSingle();
+if(error)toast("⚠️ "+error.message);PS.cur=data||null;render()}
+const possBack=()=>{if(PS.draft&&!confirm("Quitter l’édition ? Les modifications non enregistrées seront perdues."))return;PS.mode="list";PS.draft=null;PS.pid=null;possMeta(true);render()};
+function possEdit(src,ver){const c=src||(PS.cur&&PS.cur.content)||pTpl();PS.draft=pClone(c);PS.draft.sections.forEach(s=>{s.images=s.images||[];s.id=s.id||"s"+Math.random().toString(36).slice(2,7)});
+PS.dr=(src&&ver!=null?src._review:PS.cur&&PS.cur.review_date)||"";PS.base=PS.cur?PS.cur.version:0;PS.note="";PS.mode="edit";render();scrollTo(0,0)}
+const pe=(i,f,v)=>{PS.draft.sections[i][f]=v};
+const psAdd=()=>{PS.draft.sections.push({id:"s"+Math.random().toString(36).slice(2,7),title:"Nouvelle section",hint:"",body:"",images:[]});render()};
+const psDel=i=>{const s=PS.draft.sections[i];if(!confirm(`Supprimer la section « ${s.title||"sans titre"} » ?`))return;PS.draft.sections.splice(i,1);render()};
+const psMove=(i,d)=>{const a=PS.draft.sections,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()};
+const piDel=(i,j)=>{PS.draft.sections[i].images.splice(j,1);render()};
+const piMove=(i,j,d)=>{const a=PS.draft.sections[i].images,k=j+d;if(k<0||k>=a.length)return;[a[j],a[k]]=[a[k],a[j]];render()};
+function shrink(file,max=1800){return new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error("Image illisible")),"image/jpeg",.85)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("Ce fichier n’est pas une image lisible"))};im.src=u})}
+async function piUp(i,inp){const fs=[...inp.files];inp.value="";const s=PS.draft.sections[i];if(!fs.length)return;
+if(s.images.length+fs.length>12)return toast("⚠️ 12 images maximum par section.");PS.busy=true;render();
+try{for(const f of fs){if(!/^image\//.test(f.type))throw new Error(`« ${f.name} » n’est pas une image`);const b=await shrink(f),path=PS.pid+"/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+Math.random().toString(36).slice(2))+".jpg";
+const{error}=await sb.storage.from("poss").upload(path,b,{contentType:"image/jpeg"});if(error)throw error;s.images.push({path,caption:""})}}
+catch(e){toast("⚠️ "+(e.message||e))}PS.busy=false;render()}
+async function psSave(){const d=PS.draft;if(d.sections.some(s=>!(s.title||"").trim()))return toast("⚠️ Chaque section doit avoir un titre.");
+const content={sections:d.sections.map(s=>({id:s.id,title:s.title.trim(),hint:s.hint||"",body:s.body||"",images:s.images||[]}))};
+PS.busy=true;render();const{data,error}=await sb.rpc("save_poss",{p_pool:PS.pid,p_content:content,p_review:PS.dr||null,p_note:(PS.note||"").trim(),p_base:PS.base});PS.busy=false;
+if(error){toast("⚠️ "+error.message);return render()}
+toast(`✅ POSS enregistré (version ${data})`);PS.draft=null;PS.ts=0;await possOpen(PS.pid)}
+async function possHist(){PS.mode="hist";PS.vers=undefined;render();const{data,error}=await sb.from("poss_versions").select("version,review_date,note,saved_at,saved_by_name").eq("pool_id",PS.pid).order("version",{ascending:false});
+if(error)toast("⚠️ "+error.message);PS.vers=data||[];render()}
+async function possVer(v){const{data,error}=await sb.from("poss_versions").select("version,content,review_date,saved_at,saved_by_name,note").eq("pool_id",PS.pid).eq("version",v).maybeSingle();
+if(error||!data)return toast("⚠️ Version introuvable");PS.viewVer=data;PS.mode="oldver";render();scrollTo(0,0)}
+function possRestore(){const v=PS.viewVer;if(!v||!confirm(`Reprendre le contenu de la version ${v.version} dans l’éditeur ?\n\nRien n’est enregistré tant que vous n’avez pas validé : une nouvelle version sera créée.`))return;possEdit(Object.assign(pClone(v.content),{_review:v.review_date}),v.version)}
+function possPrint(){const t=document.title,p=S.pools.find(x=>x.id==PS.pid);document.title="POSS – "+(p?p.name:"")+(PS.cur?" – v"+PS.cur.version:"");window.print();setTimeout(()=>document.title=t,500)}
+const fdt=d=>d?new Date(d+(d.length==10?"T12:00":"")).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris"}):"";
+function revTag(d){if(!d)return"";const o=d<today();return`<span class="tag t-${o?"ko":"ok"}">${o?"Révision dépassée":"Révision prévue"} : ${fdt(d)}</span>`}
+function possImgs(a,edit,i){return a&&a.length?`<div class="pimgs">${a.map((m,j)=>`<figure class="pfig"><img data-p="${esc(m.path)}" alt="${esc(m.caption||"Image du POSS")}" loading="lazy">${edit?`<input class="pcap" maxlength="300" placeholder="Légende (facultatif)" value="${esc(m.caption||"")}" oninput="PS.draft.sections[${i}].images[${j}].caption=this.value"><div class="pact noprint"><button class="btn sm" onclick="piMove(${i},${j},-1)" aria-label="Déplacer avant">←</button><button class="btn sm" onclick="piMove(${i},${j},1)" aria-label="Déplacer après">→</button><button class="btn sm" style="color:#c0392b" onclick="piDel(${i},${j})" aria-label="Retirer l’image">✕</button></div>`:m.caption?`<figcaption>${esc(m.caption)}</figcaption>`:""}</figure>`).join("")}</div>`:""}
+function possDoc(c,p,meta,old){const s=c.sections||[];return`<article class="pdoc"><div class="pdh"><h2>P.O.S.S. – ${esc(p.name)}</h2><p class="mu">Plan d’Organisation de la Surveillance et des Secours${p.city?" · "+esc(p.city):""}<br>Version ${meta.version}${old?" (ancienne version)":""} · ${fdt(meta.updated_at||meta.saved_at)} · ${esc(meta.updated_by_name||meta.saved_by_name||"")}${meta.review_date?" · Prochaine révision : "+fdt(meta.review_date):""}</p></div>
+${s.map((x,i)=>`<section class="psec"><h3>${i+1}. ${esc(x.title)}</h3>${x.body&&x.body.trim()?`<div class="pbody">${pFmt(x.body)}</div>`:`<p class="mu pempty">Section à compléter.</p>`}${possImgs(x.images,false)}</section>`).join("")}</article>`}
+function vPoss(){const Q=vis();if(!PS.meta||PS.meta===undefined){possMeta(true)}else if(PS.mode=="list")possMeta();
+const p=Q.find(x=>x.id==PS.pid);
+if(PS.mode!="list"&&!p){PS.mode="list";PS.pid=null}
+if(PS.mode=="list"){if(!PS.meta)return'<div class="card"><p class="mu">Chargement…</p></div>';
+const row=q=>{const m=PS.meta[q.id];return`<div class="row"><span class="n"><b>${esc(q.name)}</b><br><span class="mu">${m?`Version ${m.version} · mise à jour le ${fdt(m.updated_at)}${m.updated_by_name?" par "+esc(m.updated_by_name):""}`:"Aucun POSS rédigé"}</span></span>${m?revTag(m.review_date):""}<button class="btn ${m?"":"pri"} sm" onclick="possOpen('${q.id}')">${m?"Consulter":canPoss(q.id)?"Rédiger":"Ouvrir"}</button></div>`},G=groups(Q);
+const done=Q.filter(x=>PS.meta[x.id]).length;
+return`<div class="card"><h2>P.O.S.S. <span class="mu">(${done} / ${Q.length} rédigés)</span></h2><p class="mu" style="margin:0">Le Plan d’Organisation de la Surveillance et des Secours décrit, pour chaque piscine, l’organisation de la surveillance, les moyens de secours et la conduite à tenir en cas d’accident. Chaque enregistrement crée une nouvelle version conservée dans l’historique.</p></div>`+
+(G.some(x=>x.s)?G.map(g=>`<div class="card"><h2>${g.s?esc(g.s.name):"Sans secteur"}</h2>${g.P.map(row).join("")}</div>`).join(""):`<div class="card">${Q.map(row).join("")}</div>`)}
+const ed=canPoss(p.id),top=(extra)=>`<div class="card noprint pbar"><button class="btn sm" onclick="possBack()">← Toutes les piscines</button><b style="flex:1">${esc(p.name)}</b>${extra||""}</div>`;
+if(PS.mode=="edit"){const d=PS.draft;return top()+`<div class="card pedit"><h2>Rédaction du POSS – ${esc(p.name)}</h2><p class="mu" style="margin:0">Écrivez en texte simple : une ligne commençant par « - » devient une puce, une ligne vide sépare les paragraphes, <b>**texte**</b> met en gras. Ajoutez des images (plans, schémas, photos) dans chaque section.</p>
+<label class="pf">Prochaine révision prévue<input type="date" value="${esc(PS.dr||"")}" onchange="PS.dr=this.value" style="max-width:180px"></label></div>
+${d.sections.map((s,i)=>`<div class="card psed"><div class="psh"><span class="pn">${i+1}</span><input class="pst" maxlength="200" value="${esc(s.title)}" placeholder="Titre de la section" oninput="pe(${i},'title',this.value)"><span class="pact"><button class="btn sm" ${i==0?"disabled":""} onclick="psMove(${i},-1)" aria-label="Monter la section">↑</button><button class="btn sm" ${i==d.sections.length-1?"disabled":""} onclick="psMove(${i},1)" aria-label="Descendre la section">↓</button><button class="btn sm" style="color:#c0392b" onclick="psDel(${i})" aria-label="Supprimer la section">✕</button></span></div>
+<textarea rows="6" maxlength="20000" placeholder="${esc(s.hint||"Contenu de la section")}" oninput="pe(${i},'body',this.value)">${esc(s.body)}</textarea>${possImgs(s.images,true,i)}
+<label class="btn sm pup ${PS.busy||s.images.length>=12?"off":""}">🖼️ Ajouter des images<input type="file" accept="image/*" multiple hidden ${PS.busy||s.images.length>=12?"disabled":""} onchange="piUp(${i},this)"></label></div>`).join("")}
+<div class="card pbar"><button class="btn sm" onclick="psAdd()">+ Ajouter une section</button></div>
+<div class="card psave"><label class="pf">Objet de la modification (facultatif, conservé dans l’historique)<input maxlength="300" value="${esc(PS.note)}" placeholder="Ex. : mise à jour de l’effectif et du plan des postes" oninput="PS.note=this.value"></label>
+<div class="pact2"><button class="btn pri" ${PS.busy?"disabled":""} onclick="psSave()">${PS.busy?"Enregistrement…":"Enregistrer (nouvelle version)"}</button><button class="btn" ${PS.busy?"disabled":""} onclick="possBack()">Annuler</button></div></div>`}
+if(PS.mode=="hist")return top()+`<div class="card"><h2>Historique des versions</h2>${PS.vers===undefined?'<p class="mu">Chargement…</p>':!PS.vers.length?'<p class="mu">Aucune version enregistrée.</p>':PS.vers.map(v=>`<div class="row"><span class="n"><b>Version ${v.version}</b> · ${fdt(v.saved_at)} · ${esc(v.saved_by_name)}${v.note?`<br><span class="mu">${esc(v.note)}</span>`:""}</span><button class="btn sm" onclick="possVer(${v.version})">Consulter</button></div>`).join("")}<p style="margin:10px 0 0"><button class="btn sm" onclick="possOpen('${p.id}')">← Retour au POSS actuel</button></p></div>`;
+if(PS.mode=="oldver"&&PS.viewVer){const v=PS.viewVer;return top(`<button class="btn sm" onclick="possHist()">Historique</button>${ed?`<button class="btn sm pri" onclick="possRestore()">Reprendre cette version…</button>`:""}`)+`<div class="card pwarn noprint">Vous consultez une <b>ancienne version</b> (v${v.version}).${v.note?" Objet : "+esc(v.note):""}</div>`+possDoc(v.content,p,v,true)}
+if(PS.cur===undefined)return top()+'<div class="card"><p class="mu">Chargement…</p></div>';
+if(!PS.cur)return top()+`<div class="card"><h2>Aucun POSS pour cette piscine</h2><p class="mu">${ed?"Vous pouvez rédiger le POSS à partir d’un plan type (10 sections à compléter), puis l’adapter librement.":"Le POSS de cette piscine n’a pas encore été rédigé."}</p>${ed?`<button class="btn pri" onclick="possEdit()">Rédiger le POSS</button>`:""}</div>`;
+const c=PS.cur;return top(`${revTag(c.review_date)}<button class="btn sm" onclick="possHist()">Historique</button><button class="btn sm" onclick="possPrint()">🖨️ Imprimer / PDF</button>${ed?`<button class="btn sm pri" onclick="possEdit()">✏️ Modifier</button>`:""}`)+possDoc(c.content,p,c,false)}
+async function possPost(){const im=[...document.querySelectorAll("#v img[data-p]:not([src])")];if(!im.length)return;
+const need=[...new Set(im.map(i=>i.dataset.p).filter(p=>!SU[p]||SU[p].exp<Date.now()))];
+if(need.length){const{data}=await sb.storage.from("poss").createSignedUrls(need,3600);(data||[]).forEach(d=>{if(d.signedUrl)SU[d.path]={u:d.signedUrl,exp:Date.now()+3300e3}})}
+im.forEach(i=>{const s=SU[i.dataset.p];if(s)i.src=s.u})}
+
 function render(){if(!ME)return;$("#me").textContent=`${ME.name} – ${ROLE[ME.role]}`;
 const keep=tab=="plan"?["pp","pb","ps","pe","pm","pn"].map(i=>{const e=document.getElementById(i);return e?[i,e.value]:null}).filter(Boolean):[];
-const T=ME.role=="etab"?[]:[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan","Planning","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"]);
+const T=ME.role=="etab"?[]:[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan","Planning","📅","Planning"],["poss","P.O.S.S.","🛟","POSS"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"]);
 if(canA()){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
 if(!T.find(t=>t[0]==tab))tab=T[0][0];$("#nav").innerHTML=T.map(([k,l,ic,sh])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><i class="ic">${ic}</i><span class="t1">${l}</span><span class="t2">${sh}</span></button>`).join("");
-$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,admin:vAdmin}[tab]();
+$("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,poss:vPoss,dash:vDash,log:vLog,admin:vAdmin}[tab]();
+if(tab=="poss")possPost();
 if(tab=="plan"&&canP()){fillB();keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v;if(i=="pp")fillB()}})}}
 
 /* ===== Connexion / inscription ===== */
