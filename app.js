@@ -17,7 +17,7 @@ const prevMonth=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMon
 let tab="sup",F="all",pend=null,pstart=prevMonth(),pspan=12;
 const SY={on:false,n:0,defer:false,down:false};
 const me=()=>ME;
-const canD=()=>["etab","admin"].includes(ME.role),canP=()=>["secteur","admin"].includes(ME.role);
+const canD=()=>["etab","admin"].includes(ME.role),canP=()=>["secteur","admin"].includes(ME.role),canA=()=>["secteur","admin"].includes(ME.role);
 const vis=()=>ME.role=="etab"?S.pools.filter(p=>ME.pools.includes(p.id)):S.pools;
 /* Secteurs : regroupement de piscines. Valeur de filtre : "all" | id de piscine | "s:<id secteur>" */
 const noSec=p=>!p.sid||!S.sectors.some(x=>x.id==p.sid);
@@ -49,7 +49,8 @@ if(!s||!e||e<s)return toast("Dates invalides.");const p=S.pools.find(p=>p.id==pi
 const ids=(bid=="all"?p.basins:p.basins.filter(b=>b.id==bid)).map(b=>b.id);
 if(await act("plan_closure",{p_basin_ids:ids,p_reason:motif,p_note:note,p_start:s,p_end:e})){$("#pn").value="";toast("Fermeture planifiée enregistrée")}}
 const delPlan=ids=>act("delete_planned",{p_closure_ids:ids});
-async function setRole(id,role){const{error}=await sb.from("profiles").update({role}).eq("id",id);if(error)toast("⚠️ "+error.message);await reload()}
+async function setRole(id,role){const t=S.users.find(u=>u.id==id);if(ME.role!="admin"&&(role=="admin"||(t&&t.role=="admin"))){toast("⚠️ Seul un administrateur peut nommer un administrateur ou modifier ses droits.");return render()}
+const{error}=await sb.from("profiles").update({role}).eq("id",id);if(error)toast("⚠️ "+error.message);await reload()}
 async function togglePool(uid,pid,on){const q=on?sb.from("pool_managers").insert({user_id:uid,pool_id:pid}):sb.from("pool_managers").delete().eq("user_id",uid).eq("pool_id",pid);
 const{error}=await q;if(error)toast("⚠️ "+error.message);await reload()}
 
@@ -87,7 +88,7 @@ sb.from("closures").select("id,basin_id,reason,note,start_at,end_at").eq("kind",
 sb.from("activity_log").select("id,at,actor_name,message,pool_id").order("at",{ascending:false}).limit(300),
 sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date"),
 sb.from("sectors").select("id,name,sort").order("sort").order("name")];
-if(ME.role=="admin")q.push(sb.from("pools").select("id,name,city,sort,active,sector_id,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
+if(canA())q.push(sb.from("pools").select("id,name,city,sort,active,sector_id,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
 const r=await Promise.all(q),bad=r.find(x=>x.error);
 if(bad){toast("⚠️ Chargement impossible : "+bad.error.message);return}
 const[pl,op,pc,uc,lg,ho,sc,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
@@ -250,11 +251,11 @@ const E=S.ev.filter(e=>e.kind=="u"&&okP(e.pid)).sort((a,b)=>a.start<b.start?1:-1
 return flt+`<div class="card"><h2>Fermetures non prévues <span class="mu">(${E.length})</span></h2><div class="ls">${E.slice(0,100).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${esc(x.p.name)} / ${esc(x.b.name)}</b> · ${esc(e.motif)}${e.note?" · "+esc(e.note):""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")||'<p class="mu">Aucune fermeture pour cette sélection.</p>'}</div></div>
 <div class="card"><h2>Historique des actions <span class="mu">(${Math.min(A.length,100)})</span></h2><div class="ls">${A.slice(0,100).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${esc(l.who)} — ${esc(l.msg)}</span></div>`).join("")||'<p class="mu">Aucune action pour cette sélection.</p>'}</div></div>`}
 function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
-const opts=cur=>Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
+const opts=cur=>Object.entries(ROLE).filter(([k])=>ME.role=="admin"||k!="admin"||cur=="admin").map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
 const np=S.users.filter(u=>u.role=="en_attente").length;
-return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées. <b>Les administrateurs doivent activer la double authentification (obligatoire, non désactivable).</b></p></div>
+return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées. <b>Les administrateurs doivent activer la double authentification (obligatoire, non désactivable).</b>${ME.role=="admin"?"":" <b>Vous ne pouvez ni nommer d’administrateur ni modifier les droits d’un administrateur.</b>"}</p></div>
 <div class="two">${U.map(u=>{const mine=new Set(S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id)),self=u.id==ME.id;
-return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self?"disabled":""}>${opts(u.role)}</select></div>
+return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self||(u.role=="admin"&&ME.role!="admin")?"disabled":""} ${u.role=="admin"&&ME.role!="admin"?'title="Droits d’un administrateur : modification réservée aux administrateurs"':""}>${opts(u.role)}</select></div>
 ${u.role=="etab"?`<div class="pks">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mine.has(p.id)?"checked":""} onchange="togglePool('${u.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div>`:""}</div>`}).join("")}</div>`}
 let atab="users";
 function vAdmin(){const np=S.users.filter(u=>u.role=="en_attente").length;
@@ -276,7 +277,7 @@ ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":"
 function render(){if(!ME)return;$("#me").textContent=`${ME.name} – ${ROLE[ME.role]}`;
 const keep=tab=="plan"?["pp","pb","ps","pe","pm","pn"].map(i=>{const e=document.getElementById(i);return e?[i,e.value]:null}).filter(Boolean):[];
 const T=ME.role=="etab"?[]:[["sup","Supervision","📋","Supervision"]];if(canD())T.push(["decl","Déclarer","✏️","Déclarer"]);T.push(["plan","Planning","📅","Planning"],["dash","Tableau de bord","📈","Tableau"],["log","Journal","🕑","Journal"]);
-if(ME.role=="admin"){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
+if(canA()){const np=S.users.filter(u=>u.role=="en_attente").length;T.push(["admin","Administration"+(np?` (${np})`:""),"👤","Admin"+(np?` (${np})`:"")])}
 if(!T.find(t=>t[0]==tab))tab=T[0][0];$("#nav").innerHTML=T.map(([k,l,ic,sh])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')"><i class="ic">${ic}</i><span class="t1">${l}</span><span class="t2">${sh}</span></button>`).join("");
 $("#v").className="t-"+tab;$("#v").innerHTML={sup:vSup,decl:vDecl,plan:vPlan,dash:vDash,log:vLog,admin:vAdmin}[tab]();
 if(tab=="plan"&&canP()){fillB();keep.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v;if(i=="pp")fillB()}})}}

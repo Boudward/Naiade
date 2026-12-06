@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.3 – 06/12/2026
+- **Administration pour les responsables de secteur** : ils accèdent aux onglets Utilisateurs (validation des comptes, rôles, rattachement des responsables d'établissement) et Piscines (piscines, bassins, secteurs).
+- Un responsable de secteur ne peut ni nommer d'administrateur ni modifier les droits d'un administrateur (règle appliquée aussi côté base de données).
+
 ## 1.2.2 – 06/12/2026
 - **Secteurs** : l'administrateur crée des secteurs (Administration → Piscines) et rattache chaque piscine à un secteur.
 - **Supervision** : les piscines sont groupées par secteur, avec un en-tête indiquant le nombre de piscines et de bassins fermés ; le nom du secteur ouvre son tableau de bord.
