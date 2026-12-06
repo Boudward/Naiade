@@ -217,3 +217,10 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .mff label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}.mff input{padding:10px;font-size:18px;letter-spacing:.3em;text-align:center;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-height:46px}
 .mff .btn,.mfc .btn.pri{min-height:44px}.authcard .qrimg{width:min(240px,70vw)}.authcard .mu,.authcard .mfs{text-align:left}
 #mfab{padding:4px 10px}
+
+/* Secteurs */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;align-items:start}
+.sec{padding:0;overflow:hidden}.sech{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 14px;background:var(--nab);border-bottom:1px solid var(--bd);border-left:4px solid var(--ac)}
+.sech b{font-size:15px}.sechs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.sc2{overflow-x:auto;padding:2px 10px}.sc2 table{width:100%}
+.lfgr{margin:6px 0 2px}.lfs{background:var(--nab);font-weight:600;margin-bottom:2px}.lfs .mu{margin-left:auto;font-weight:400}
+.dfl select{max-width:100%}

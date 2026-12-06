@@ -3,6 +3,12 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.2 – 06/12/2026
+- **Secteurs** : l'administrateur crée des secteurs (Administration → Piscines) et rattache chaque piscine à un secteur.
+- **Supervision** : les piscines sont groupées par secteur, avec un en-tête indiquant le nombre de piscines et de bassins fermés ; le nom du secteur ouvre son tableau de bord.
+- **Filtres** : le tableau de bord et l'écran Déclarer permettent de filtrer par piscine ou par secteur entier ; le Journal permet de cocher/décocher un secteur d'un coup.
+- **Corrections** : le filtre du Journal s'applique désormais aussi à l'historique des actions ; l'archivage d'une piscine fonctionne de nouveau.
+
 ## 1.2.1 – 03/12/2026
 - **Sécurité** : un responsable d'établissement n'accède plus, côté base de données, qu'aux données de ses piscines (bassins, fermetures, ouvertures, journal) ; limites de taille sur les notes (300 caractères), les noms de piscines, de bassins et de communes (100) et sur le nombre d'éléments par action ; suppression de la table de notifications abandonnée.
 

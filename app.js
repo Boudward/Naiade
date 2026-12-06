@@ -12,13 +12,22 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 
 /* ===== État (cache local des données Supabase) ===== */
 let sb=null,ME=null,CH=null,RT=null,bootedFor=null,pollT=null;
-let S={pools:[],ev:[],log:[],users:[],mgr:[],me:null},HOL=[];
+let S={pools:[],sectors:[],ev:[],log:[],users:[],mgr:[],me:null},HOL=[];
 const prevMonth=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth()-1,1)};
 let tab="sup",F="all",pend=null,pstart=prevMonth(),pspan=12;
 const SY={on:false,n:0,defer:false,down:false};
 const me=()=>ME;
 const canD=()=>["etab","admin"].includes(ME.role),canP=()=>["secteur","admin"].includes(ME.role);
 const vis=()=>ME.role=="etab"?S.pools.filter(p=>ME.pools.includes(p.id)):S.pools;
+/* Secteurs : regroupement de piscines. Valeur de filtre : "all" | id de piscine | "s:<id secteur>" */
+const noSec=p=>!p.sid||!S.sectors.some(x=>x.id==p.sid);
+function groups(Q){const g=S.sectors.map(x=>({s:x,P:Q.filter(p=>p.sid==x.id)})).filter(x=>x.P.length),o=Q.filter(noSec);if(o.length)g.push({s:null,P:o});return g}
+const pset=(v,Q)=>v=="all"?Q:v.startsWith("s:")?Q.filter(p=>p.sid==v.slice(2)):Q.filter(p=>p.id==v);
+const okSel=(v,Q)=>v=="all"||(v.startsWith("s:")?Q.some(p=>p.sid==v.slice(2)):Q.some(p=>p.id==v));
+const selLbl=()=>S.sectors.length?"Piscine ou secteur":"Piscine";
+function poolOpts(Q,cur,allL){const o=p=>`<option value="${p.id}" ${p.id==cur?"selected":""}>${esc(p.name)}</option>`,g=groups(Q);let h=`<option value="all" ${cur=="all"?"selected":""}>${allL}</option>`;
+if(!g.some(x=>x.s))return h+Q.map(o).join("");
+return h+g.map(x=>`<optgroup label="${x.s?esc(x.s.name):"Sans secteur"}">${x.s?`<option value="s:${x.s.id}" ${"s:"+x.s.id==cur?"selected":""}>Tout le secteur ${esc(x.s.name)}</option>`:""}${x.P.map(o).join("")}</optgroup>`).join("")}
 const bas=id=>{for(const p of S.pools)for(const b of p.basins)if(b.id==id)return{p,b}};
 function st(b){const t=Date.now();let e=S.ev.find(e=>e.bid==b.id&&e.kind=="u"&&!e.end);if(e)return{k:"ko",l:"Fermé – "+e.motif,e};
 e=S.ev.find(e=>e.bid==b.id&&e.kind=="p"&&t>=new Date(e.start+"T00:00")&&t<=new Date(e.end+"T23:59:59"));if(e)return{k:"pl",l:"Fermé (planifié) – "+e.motif,e};
@@ -46,7 +55,10 @@ const{error}=await q;if(error)toast("⚠️ "+error.message);await reload()}
 
 /* ===== Administration des piscines et bassins (admin) ===== */
 async function dbw(q){const{error}=await q;if(error)toast("⚠️ "+(/duplicate|unique/i.test(error.message)?"Ce nom existe déjà.":error.message));else toast("Enregistré");await reload()}
-const updPool=(id,f,v)=>{v=v.trim();if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("pools").update({[f]:f=="sort"?+v||0:v}).eq("id",id))};
+const updPool=(id,f,v)=>{v=typeof v=="string"?v.trim():v;if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("pools").update({[f]:f=="sort"?+v||0:f=="sector_id"?(v||null):v}).eq("id",id))};
+const addSector=()=>{const n=$("#ns").value.trim();if(!n)return toast("Indiquez un nom de secteur.");dbw(sb.from("sectors").insert({name:n,sort:Math.max(0,...S.sectors.map(s=>s.sort))+1}))};
+const updSector=(id,f,v)=>{v=typeof v=="string"?v.trim():v;if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("sectors").update({[f]:f=="sort"?+v||0:v}).eq("id",id))};
+function delSector(id,name){if(confirm(`Supprimer le secteur « ${name} » ?\n\nLes piscines rattachées ne sont pas supprimées : elles passent « sans secteur ».`))dbw(sb.from("sectors").delete().eq("id",id))}
 const updBasin=(id,f,v)=>{v=typeof v=="string"?v.trim():v;if(f=="name"&&!v)return toast("Le nom ne peut pas être vide.");dbw(sb.from("basins").update({[f]:f=="sort"?+v||0:v}).eq("id",id))};
 function delBasin(id,name){if(confirm(`Supprimer définitivement le bassin « ${name} » ?\n\nSes fermetures, ouvertures et planifications seront aussi supprimées (statistiques comprises). Cette action est irréversible.`))dbw(sb.from("basins").delete().eq("id",id))}
 function addPool(){const n=$("#np").value.trim(),c=$("#nc").value.trim();if(!n)return toast("Indiquez un nom.");
@@ -68,20 +80,22 @@ return true}
 async function reload(){if(!sb||!ME)return;
 if(!(await loadMe()))return teardown(true);
 const t=today(),since=new Date(Date.now()-400*864e5).toISOString();
-const q=[sb.from("pools").select("id,name,city,sort,basins(id,name,sort,active)").eq("active",true).order("sort"),
+const q=[sb.from("pools").select("id,name,city,sort,sector_id,basins(id,name,sort,active)").eq("active",true).order("sort"),
 sb.from("openings").select("basin_id").eq("day",t),
 sb.from("closures").select("id,basin_id,reason,note,start_date,end_date").eq("kind","planifiee"),
 sb.from("closures").select("id,basin_id,reason,note,start_at,end_at").eq("kind","non_prevue").or(`end_at.is.null,end_at.gte.${since}`),
-sb.from("activity_log").select("id,at,actor_name,message").order("at",{ascending:false}).limit(40),
-sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date")];
-if(ME.role=="admin")q.push(sb.from("pools").select("id,name,city,sort,active,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
+sb.from("activity_log").select("id,at,actor_name,message,pool_id").order("at",{ascending:false}).limit(300),
+sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date"),
+sb.from("sectors").select("id,name,sort").order("sort").order("name")];
+if(ME.role=="admin")q.push(sb.from("pools").select("id,name,city,sort,active,sector_id,basins(id,name,sort,active)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
 const r=await Promise.all(q),bad=r.find(x=>x.error);
 if(bad){toast("⚠️ Chargement impossible : "+bad.error.message);return}
-const[pl,op,pc,uc,lg,ho,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
-S.pools=(pl.data||[]).map(p=>({id:p.id,name:p.name,city:p.city||"",basins:(p.basins||[]).filter(b=>b.active).sort((a,b)=>a.sort-b.sort).map(b=>{pidOf[b.id]=p.id;return{id:b.id,name:b.name,declared:opened.has(b.id)?t:null}})}));
+const[pl,op,pc,uc,lg,ho,sc,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
+S.sectors=(sc.data||[]).map(x=>({id:x.id,name:x.name,sort:x.sort}));
+S.pools=(pl.data||[]).map(p=>({id:p.id,name:p.name,city:p.city||"",sid:p.sector_id||null,basins:(p.basins||[]).filter(b=>b.active).sort((a,b)=>a.sort-b.sort).map(b=>{pidOf[b.id]=p.id;return{id:b.id,name:b.name,declared:opened.has(b.id)?t:null}})}));
 S.ev=[...(pc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"p",motif:c.reason,note:c.note,start:c.start_date,end:c.end_date})),
 ...(uc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"u",motif:c.reason,note:c.note,start:c.start_at,end:c.end_at}))];
-S.log=(lg.data||[]).map(l=>({t:l.at,who:l.actor_name,msg:l.message}));
+S.log=(lg.data||[]).map(l=>({t:l.at,who:l.actor_name,msg:l.message,pid:l.pool_id||null}));
 HOL=(ho.data||[]).map(h=>[h.label,h.start_date,h.resume_date]);
 if(us){S.users=us.data||[];S.mgr=mg.data||[];S.all=(ap.data||[]).map(p=>({...p,basins:(p.basins||[]).sort((a,b)=>a.sort-b.sort)}))}
 softRender()}
@@ -103,7 +117,7 @@ else if(l.kind=="reopen")banner("bn-ok","✅ Réouverture",l.message.replace(/^R
 else if(l.kind=="plan")toast("📅 "+l.message)}
 function subscribe(){if(CH)return;CH=sb.channel("naiade",{config:{presence:{key:ME.id+"-"+Math.random().toString(36).slice(2,6)}}});
 const kick=()=>{clearTimeout(RT);RT=setTimeout(reload,250)};
-["closures","openings","pools","basins","profiles","pool_managers"].forEach(t=>CH.on("postgres_changes",{event:"*",schema:"public",table:t},kick));
+["closures","openings","pools","basins","profiles","pool_managers","sectors"].forEach(t=>CH.on("postgres_changes",{event:"*",schema:"public",table:t},kick));
 CH.on("postgres_changes",{event:"INSERT",schema:"public",table:"activity_log"},p=>{onLog(p.new);kick()});
 CH.on("presence",{event:"sync"},()=>{SY.n=Object.keys(CH.presenceState()).length;badge()});
 CH.subscribe(async s=>{const was=SY.on;SY.on=s==="SUBSCRIBED";if(!SY.on)SY.down=true;badge();
@@ -131,10 +145,14 @@ const kp=fl.map(([k,l,n,cl])=>`<button class="kp ${F==k?"on":""}" onclick="F='${
 const al=S.ev.filter(e=>e.kind=="u"&&!e.end&&Q.some(p=>p.id==e.pid)).map(e=>{const x=bas(e.bid);return`<div>🔴 <b>${esc(x.p.name)}</b> / ${esc(x.b.name)} — ${esc(e.motif)}${e.note?" ("+esc(e.note)+")":""} <span class="mu">depuis le ${fd(e.start)}</span></div>`}).join("");
 const wk=p=>{const k=p.basins.map(b=>st(b).k);return["ko","pl","na"].find(x=>k.includes(x))||"ok"};
 const L=Q.filter(p=>F=="all"||p.basins.some(b=>st(b).k==F)),h=Math.ceil(L.length/2);
-const tbl=a=>`<div class="card sc" style="padding:4px 10px"><table>${a.map(p=>`<tr><td class="nm" title="${esc(p.city)}"><span class="dot d-${wk(p)}"></span><a href="#" class="plk" title="Voir le tableau de bord de cette piscine" onclick="goDash('${p.id}');return false"><b>${esc(p.name)}</b></a></td><td>${p.basins.map(b=>chip(b,p.id)).join("")}</td></tr>`).join("")}</table></div>`;
-return`<div class="kps">${kp}</div>${al?`<div class="al"><b>Fermetures non prévues en cours</b>${al}</div>`:""}${L.length?`<div class="two">${tbl(L.slice(0,h))}${L.length>1?tbl(L.slice(h)):""}</div>`:'<p class="mu">Aucun établissement pour ce filtre.</p>'}`}
-function vDecl(){const Q0=vis();if(!Q0.length)return"<p>Aucun établissement rattaché.</p>";if(DD!="all"&&!Q0.some(p=>p.id==DD))DD="all";const Q=DD=="all"?Q0:Q0.filter(p=>p.id==DD);
-const sel=Q0.length>1?`<div class="card dfl dc0"><label>Piscine <select onchange="DD=this.value;render()"><option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>${Q0.map(p=>`<option value="${p.id}" ${p.id==DD?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label></div>`:"";
+const row=p=>`<tr><td class="nm" title="${esc(p.city)}"><span class="dot d-${wk(p)}"></span><a href="#" class="plk" title="Voir le tableau de bord de cette piscine" onclick="goDash('${p.id}');return false"><b>${esc(p.name)}</b></a></td><td>${p.basins.map(b=>chip(b,p.id)).join("")}</td></tr>`,
+tbl=a=>`<div class="card sc" style="padding:4px 10px"><table>${a.map(row).join("")}</table></div>`,G=groups(L),
+cnt=(x,k)=>x.P.flatMap(p=>p.basins).filter(b=>st(b).k==k).length,
+sec=x=>{const ko=cnt(x,"ko"),pl=cnt(x,"pl");return`<section class="card sec"><header class="sech">${x.s?`<a href="#" class="plk" title="Voir le tableau de bord de ce secteur" onclick="goDash('s:${x.s.id}');return false"><b>${esc(x.s.name)}</b></a>`:`<b>Sans secteur</b>`}<span class="mu">${x.P.length} piscine${x.P.length>1?"s":""}</span><span class="sechs">${ko?tag({k:"ko",l:ko+" fermé"+(ko>1?"s":"")}):""}${pl?tag({k:"pl",l:pl+" planifié"+(pl>1?"s":"")}):""}</span></header><div class="sc2"><table>${x.P.map(row).join("")}</table></div></section>`};
+const body=!L.length?'<p class="mu">Aucun établissement pour ce filtre.</p>':G.some(x=>x.s)?`<div class="sg">${G.map(sec).join("")}</div>`:`<div class="two">${tbl(L.slice(0,h))}${L.length>1?tbl(L.slice(h)):""}</div>`;
+return`<div class="kps">${kp}</div>${al?`<div class="al"><b>Fermetures non prévues en cours</b>${al}</div>`:""}${body}`}
+function vDecl(){const Q0=vis();if(!Q0.length)return"<p>Aucun établissement rattaché.</p>";if(!okSel(DD,Q0))DD="all";const Q=pset(DD,Q0);
+const sel=Q0.length>1?`<div class="card dfl dc0"><label>${selLbl()} <select onchange="DD=this.value;render()">${poolOpts(Q0,DD,ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines")}</select></label></div>`:"";
 const pick=fn=>`<div class="mp"><b>Motif de la fermeture</b><div class="mpg">${MOT.map(m=>`<button class="btn ko" onclick="${fn(m)}">${m}</button>`).join("")}</div><button class="btn sm" onclick="pend=null;render()">Annuler</button></div>`;
 const info=(b,s)=>s.k=="ko"?`⛔ Fermé · ${esc(s.e.motif)} <span class="mu">depuis ${fd(s.e.start)}</span>`:s.k=="pl"?`📅 Fermé (planifié) · ${esc(s.e.motif)} <span class="mu">jusqu’au ${fdd(s.e.end)}</span>`:s.k=="ok"?"✅ Ouvert aujourd’hui":"❔ Ouverture non déclarée";
 const card=p=>{const ks=p.basins.map(b=>st(b).k),any=ks.includes("ko"),pp=pend=="p:"+p.id,n=ks.filter(k=>k=="ok").length;
@@ -166,9 +184,9 @@ const hbars=(it,unit)=>{if(!it.length)return`<p class="mu">Aucune donnée sur la
 return`<div class="hb" style="--n:${n}">${unit?`<div class="xcu">${unit}</div>`:""}${it.map(i=>{const w=i.v/top*100;return`<div class="hbr" ${tp(i.tip)}><span class="hbl" title="${esc(i.l)}">${esc(i.l)}</span><span class="hbt"><i class="bar" style="width:${Math.max(1.5,w)}%"></i><b class="${w>88?"in":""}" style="${w>88?`right:calc(100% - ${w}% + 6px)`:`left:${Math.max(1.5,w)}%`}">${i.v}</b></span></div>`}).join("")}<div class="hbr hbx"><span></span><span class="hbt2">${tk.map(t=>`<em style="left:${t/top*100}%">${t}</em>`).join("")}</span></div></div>`};
 const cols=(it,c,unit)=>{const{step,top}=nice(Math.max(1,...it.map(i=>i.v))),n=top/step,tk=Array.from({length:n+1},(_,k)=>k*step);
 return`<div class="cl" style="--c:${c}">${unit?`<div class="xcu">${unit}</div>`:""}<div class="clg"><div class="cly">${tk.map(t=>`<em style="bottom:${t/top*100}%">${t}</em>`).join("")}</div><div class="clp">${tk.map(t=>`<u style="bottom:${t/top*100}%"></u>`).join("")}${it.map(i=>`<div class="clc" ${tp(i.tip)}><span class="clv">${i.v?i.v:""}</span><i class="bar" style="height:${i.v?Math.max(1.5,i.v/top*100):0}%"></i></div>`).join("")}</div></div><div class="clx"><span></span><div class="cll">${it.map(i=>`<span>${esc(i.l)}</span>`).join("")}</div></div></div>`};
-function vDash(){const Q=vis();if(DP!="all"&&!Q.some(p=>p.id==DP))DP="all";
-const one=DP!="all"?Q.find(p=>p.id==DP):Q.length==1?Q[0]:null,sc=one?[one]:Q,ids=new Set(sc.map(p=>p.id)),B=sc.flatMap(p=>p.basins);
-const sel=`<div class="card dfl"><label>Piscine <select onchange="DP=this.value;render()">${Q.length>1?`<option value="all">${ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"}</option>`:""}${Q.map(p=>`<option value="${p.id}" ${p.id==DP?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
+function vDash(){const Q=vis();if(!okSel(DP,Q))DP="all";
+const one=DP!="all"&&!DP.startsWith("s:")?Q.find(p=>p.id==DP):Q.length==1?Q[0]:null,sc=one?[one]:pset(DP,Q),ids=new Set(sc.map(p=>p.id)),B=sc.flatMap(p=>p.basins);
+const sel=`<div class="card dfl"><label>${selLbl()} <select onchange="DP=this.value;render()">${Q.length>1?poolOpts(Q,DP,ME.role=="etab"?"Toutes mes piscines":"Toutes les piscines"):poolOpts(Q,Q[0]?Q[0].id:"all","").replace(/<option value="all"[^>]*><\/option>/,"")}</select></label>
 <label>Période <select onchange="DPER=+this.value;render()">${[[30,"30 derniers jours"],[90,"3 derniers mois"],[180,"6 derniers mois"],[365,"12 derniers mois"]].map(([v,l])=>`<option value="${v}" ${v==DPER?"selected":""}>${l}</option>`).join("")}</select></label></div>`;
 const now=Date.now(),t1=now,t0=now-DPER*864e5,tp0=t0-DPER*864e5,dur=e=>((e.end?new Date(e.end).getTime():now)-new Date(e.start).getTime())/36e5;
 const U=S.ev.filter(e=>e.kind=="u"&&ids.has(e.pid)),E=U.filter(e=>{const t=new Date(e.start).getTime();return t>=t0&&t<=t1}),nPrev=U.filter(e=>{const t=new Date(e.start).getTime();return t>=tp0&&t<t0}).length;
@@ -219,12 +237,15 @@ document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.
 document.addEventListener("focusin",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");if(el){const r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top)}});
 document.addEventListener("focusout",()=>{t.hidden=true})})();
 let LX=new Set(),LO=innerWidth>700;
-const logToggle=(id,on)=>{on?LX.delete(id):LX.add(id);render()},logAll=on=>{LX=on?new Set():new Set(vis().map(p=>p.id));render()};
+const logSec=(k,on)=>{vis().filter(p=>k=="-"?noSec(p):p.sid==k).forEach(p=>on?LX.delete(p.id):LX.add(p.id));render()},
+logToggle=(id,on)=>{on?LX.delete(id):LX.add(id);render()},logAll=on=>{LX=on?new Set():new Set(vis().map(p=>p.id));render()};
 function vLog(){const Q=vis(),mine=new Set(Q.map(p=>p.id));[...LX].forEach(id=>{if(!mine.has(id))LX.delete(id)});
 const okP=pid=>pid?(mine.has(pid)&&!LX.has(pid)):true,n=Q.filter(p=>!LX.has(p.id)).length;
 const flt=`<details class="card lf" ${LO?"open":""} ontoggle="LO=this.open"><summary><b>Piscines affichées</b> <span class="tag t-${n==Q.length?"ok":n?"pl":"ko"}">${n} / ${Q.length}</span></summary>
 <div class="lfb"><button class="btn sm" onclick="logAll(true)">Tout sélectionner</button><button class="btn sm" onclick="logAll(false)">Aucune</button></div>
-<div class="lfg">${Q.map(p=>`<label class="lfc"><input type="checkbox" ${LX.has(p.id)?"":"checked"} onchange="logToggle('${p.id}',this.checked)"><span>${esc(p.name)}</span></label>`).join("")}</div></details>`;
+${(()=>{const pc=p=>`<label class="lfc"><input type="checkbox" ${LX.has(p.id)?"":"checked"} onchange="logToggle('${p.id}',this.checked)"><span>${esc(p.name)}</span></label>`,g=groups(Q);
+return g.some(x=>x.s)?g.map(x=>{const k=x.s?x.s.id:"-",m=x.P.filter(p=>!LX.has(p.id)).length;return`<div class="lfgr"><label class="lfc lfs"><input type="checkbox" ${m==x.P.length?"checked":""} onchange="logSec('${k}',this.checked)"><b>${x.s?esc(x.s.name):"Sans secteur"}</b><span class="mu">${m} / ${x.P.length}</span></label><div class="lfg">${x.P.map(pc).join("")}</div></div>`}).join(""):`<div class="lfg">${Q.map(pc).join("")}</div>`})()}
+</details>`;
 const E=S.ev.filter(e=>e.kind=="u"&&okP(e.pid)).sort((a,b)=>a.start<b.start?1:-1),A=S.log.filter(l=>okP(l.pid));
 return flt+`<div class="card"><h2>Fermetures non prévues <span class="mu">(${E.length})</span></h2><div class="ls">${E.slice(0,100).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${esc(x.p.name)} / ${esc(x.b.name)}</b> · ${esc(e.motif)}${e.note?" · "+esc(e.note):""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")||'<p class="mu">Aucune fermeture pour cette sélection.</p>'}</div></div>
 <div class="card"><h2>Historique des actions <span class="mu">(${Math.min(A.length,100)})</span></h2><div class="ls">${A.slice(0,100).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${esc(l.who)} — ${esc(l.msg)}</span></div>`).join("")||'<p class="mu">Aucune action pour cette sélection.</p>'}</div></div>`}
@@ -240,10 +261,15 @@ function vAdmin(){const np=S.users.filter(u=>u.role=="en_attente").length;
 const sub=[["users","Utilisateurs"+(np?` (${np})`:"")],["pools","Piscines"]].map(([k,l])=>`<button class="btn ${atab==k?"pri":""}" onclick="atab='${k}';render()">${l}</button>`).join(" ");
 return`<div class="row" style="border:0;gap:8px;padding:0 0 10px">${sub}</div>`+(atab=="pools"?vPools():vUsers())}
 function vPools(){const inp=(v,cb,w)=>`<input value="${esc(v)}" maxlength="100" style="${w}" onchange="${cb}">`;
-return`<div class="card"><h2>Piscines et bassins</h2><p class="mu" style="margin:0">Modifiez les noms directement dans les champs (enregistrement automatique en quittant le champ). Les noms servent aussi dans l’historique. Une piscine peut être <b>archivée</b> (historique conservé). Un bassin peut être supprimé avec ✕ : <b>suppression définitive</b>, historique du bassin compris.</p></div>
+const nb=id=>S.all.filter(p=>p.sector_id==id).length;
+return`<div class="card fm"><h2>Secteurs</h2><p class="mu" style="margin:0">Un secteur regroupe plusieurs piscines : il sert à grouper l’écran Supervision et à filtrer les vues. Rattachez ensuite chaque piscine à son secteur dans sa fiche ci-dessous. Supprimer un secteur ne supprime pas ses piscines.</p>
+${S.sectors.map(x=>`<div class="row" style="gap:6px;flex-wrap:wrap">${inp(x.name,`updSector('${x.id}','name',this.value)`,"flex:1 1 160px;font-weight:600")}<span class="mu">${nb(x.id)} piscine${nb(x.id)>1?"s":""}</span><input type="number" value="${x.sort}" title="Ordre d’affichage" style="width:56px" onchange="updSector('${x.id}','sort',this.value)"><button class="btn sm" title="Supprimer le secteur" aria-label="Supprimer le secteur" style="color:#c0392b" onclick="delSector('${x.id}',this.dataset.n)" data-n="${esc(x.name)}">✕</button></div>`).join("")}
+<div class="row" style="gap:6px;border:0"><input id="ns" maxlength="100" placeholder="Nouveau secteur" style="flex:1"><button class="btn pri" onclick="addSector()">+ Secteur</button></div></div>
+<div class="card"><h2>Piscines et bassins</h2><p class="mu" style="margin:0">Modifiez les noms directement dans les champs (enregistrement automatique en quittant le champ). Les noms servent aussi dans l’historique. Une piscine peut être <b>archivée</b> (historique conservé). Un bassin peut être supprimé avec ✕ : <b>suppression définitive</b>, historique du bassin compris.</p></div>
 <div class="card fm"><h2>Ajouter une piscine</h2><div class="row" style="border:0;gap:8px;flex-wrap:wrap"><input id="np" maxlength="100" placeholder="Nom de la piscine"><input id="nc" maxlength="100" placeholder="Commune"><button class="btn pri" onclick="addPool()">Ajouter</button></div></div>
 <div class="two">${S.all.map(p=>`<div class="card"${p.active?"":' style="opacity:.6"'}>
 <div class="row pe" style="border:0;padding-top:0;gap:6px;flex-wrap:wrap">${inp(p.name,`updPool('${p.id}','name',this.value)`,"flex:1 1 160px;font-weight:600")}${inp(p.city||"",`updPool('${p.id}','city',this.value)`,"flex:1 1 110px")}<label class="mu" title="Ordre d’affichage">N°<input type="number" value="${p.sort}" style="width:56px" onchange="updPool('${p.id}','sort',this.value)"></label>
+<label class="mu" style="flex:1 1 100%;display:flex;gap:6px;align-items:center">Secteur <select style="flex:1" onchange="updPool('${p.id}','sector_id',this.value)"><option value="">— Aucun —</option>${S.sectors.map(x=>`<option value="${x.id}" ${x.id==p.sector_id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
 <button class="btn sm" onclick="updPool('${p.id}','active',${!p.active})">${p.active?"Archiver":"Réactiver"}</button></div>
 ${p.basins.map(b=>`<div class="row" style="gap:6px;flex-wrap:wrap${b.active?"":";opacity:.6"}">${inp(b.name,`updBasin('${b.id}','name',this.value)`,"flex:1 1 140px")}<input type="number" value="${b.sort}" title="Ordre" style="width:56px" onchange="updBasin('${b.id}','sort',this.value)">${b.active?"":`<button class="btn sm" onclick="updBasin('${b.id}','active',true)">Réactiver</button>`}<button class="btn sm" title="Supprimer le bassin" aria-label="Supprimer le bassin" style="color:#c0392b" onclick="delBasin('${b.id}',this.dataset.n)" data-n="${esc(b.name)}">✕</button></div>`).join("")}
 <div class="row" style="gap:6px;border:0"><input id="nb-${p.id}" maxlength="100" placeholder="Nouveau bassin" style="flex:1"><button class="btn sm" onclick="addBasin('${p.id}')">+ Bassin</button></div></div>`).join("")}</div>`}
