@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.6 – 07/12/2026
+- **POSS** : impression/PDF améliorés (en-tête de document, images pleine largeur lorsqu'elles sont seules dans une section, plans plus lisibles).
+
 ## 1.2.5 – 07/12/2026
 - **P.O.S.S.** : nouvel onglet pour rédiger le Plan d'Organisation de la Surveillance et des Secours de chaque piscine, à partir d'un plan type de 10 sections modifiable (ajout, suppression, réorganisation).
 - Images (plans, schémas, photos) dans chaque section, avec légendes ; elles sont redimensionnées automatiquement et stockées dans un espace privé.

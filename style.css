@@ -242,4 +242,6 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .pact2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pwarn{background:var(--plb);border:1px solid var(--pl)}
 @media(max-width:700px){.pdoc{padding:12px 14px}.pfig{flex-basis:100%}.pbar .btn,.psed .btn,.pact2 .btn,.pup{min-height:44px}.pact .btn{min-width:44px}.pst{min-height:44px;font-size:16px}.psed textarea,.pcap,.pedit input,.psave input{font-size:16px}}
 @media print{header,nav,#toast,#alerts,.noprint,.ver,#mfm,#qrm,#vm{display:none!important}body,main,#v{background:#fff!important;padding:0!important;margin:0!important;display:block!important}
-.pdoc{border:0;padding:0;max-width:none}.psec{break-inside:avoid-page}.pfig{break-inside:avoid;flex:0 1 46%}.pfig img{max-height:330mm;max-width:100%}@page{margin:14mm}}
+.pdoc{border:0;padding:0;max-width:none}.psec{break-inside:avoid-page}.pfig{break-inside:avoid;flex:1 1 46%}.pfig:only-child{flex-basis:100%}.pfig img{max-height:170mm;max-width:100%}.pdh{border-bottom:3px solid var(--ac);padding-bottom:6px;margin-bottom:8px}.pdh h2{font-size:24px}@page{margin:14mm}}
+
+.pdh{border-bottom:3px solid var(--ac);padding-bottom:6px;margin-bottom:6px}.pdh h2{font-size:22px}.pfig:only-child{flex-basis:100%}
