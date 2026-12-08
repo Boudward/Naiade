@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.8 – 08/12/2026
+- POSS : « Rapport type » (admin / chef de secteur) : en-tête, pied de page, logo, textes types, matériel de base et sections modifiables à un seul endroit.
+- POSS : tout nouveau POSS démarre pré-rempli avec le rapport type ; il ne reste qu’à saisir les éléments propres à l’établissement (adresse, bassins, effectifs…).
+
 ## 1.2.7 – 08/12/2026
 - POSS : tous les éléments usuels sont des champs de saisie (adresse, téléphone, responsable, FMI, dimensions et FMI des bassins, effectifs, matériel de base avec emplacement + matériel ajoutable…).
 - POSS : chaque champ s’enregistre dès qu’on le quitte (brouillon), publication d’une version numérotée à la demande.
