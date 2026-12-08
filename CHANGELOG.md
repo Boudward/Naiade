@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.9 – 08/12/2026
+- POSS : mise en gras directe dans tous les champs texte (bouton G ou Ctrl+B), sans balises ; rendu en gras dans le document.
+- POSS : bouton « Aperçu » dans le rapport type (rendu complet sur une piscine fictive).
+
 ## 1.2.8 – 08/12/2026
 - POSS : « Rapport type » (admin / chef de secteur) : en-tête, pied de page, logo, textes types, matériel de base et sections modifiables à un seul endroit.
 - POSS : tout nouveau POSS démarre pré-rempli avec le rapport type ; il ne reste qu’à saisir les éléments propres à l’établissement (adresse, bassins, effectifs…).
