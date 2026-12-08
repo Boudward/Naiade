@@ -3,6 +3,11 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.10 – 08/12/2026
+- Bassins : longueur, largeur, surface, profondeur mini / maxi (variable si deux valeurs différentes), FMI et particularités saisissables dans Administration > Piscines.
+- POSS : les bassins (noms et caractéristiques) sont repris automatiquement de l’administration, dans chaque POSS.
+- POSS : logo d’en-tête agrandi, charte reprenant le bleu du logo ; pied de page avec logo Naïade et version de l’application en bas à gauche.
+
 ## 1.2.9 – 08/12/2026
 - POSS : mise en gras directe dans tous les champs texte (bouton G ou Ctrl+B), sans balises ; rendu en gras dans le document.
 - POSS : bouton « Aperçu » dans le rapport type (rendu complet sur une piscine fictive).
