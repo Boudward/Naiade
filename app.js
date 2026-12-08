@@ -85,10 +85,10 @@ get("Bassins").slice(1).forEach((r,i)=>{if(!r||!(r[0]||r[1]))return;const p=pool
 for(const[k,c,int]of cb){const v=pnum(r[c],int);if(v===null)err="valeur invalide ("+r[c]+")";else if(v!==undefined)u[k]=v}
 if(r[8]&&r[8].trim())u.notes=r[8].trim().slice(0,300);
 if(!Object.keys(u).length&&!err)return;if(!b)bad.push(`Bassins ligne ${i+2} : « ${r[0]||""} / ${r[1]||""} » introuvable`);else if(err)bad.push(`Bassins ligne ${i+2} : ${err}`);else if(Object.keys(u).length)bu.push({id:b.id,label:p.name+" – "+b.name,u})});
-const pc=[["address",2,200],["postcode",3,10],["phone",4,40],["email",5,200],["manager_name",6,200],["manager_role",7,200],["manager_phone",8,40]];
+const pc=[["address",3,200],["postcode",4,10],["phone",5,40],["email",6,200],["manager_name",7,200],["manager_role",8,200],["manager_phone",9,40]],secs=new Map((S.sectors||[]).map(x=>[nrm(x.name),x]));
 get("Piscines").slice(1).forEach((r,i)=>{if(!r||!r[0])return;const p=pools.get(nrm(r[0]));const u={};let err="";
 for(const[k,c,m]of pc){const v=(r[c]||"").trim();if(!v)continue;if(v.length>m)err=k+" trop long";else if(k=="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))err="e-mail invalide ("+v+")";else u[k]=v}
-if(!Object.keys(u).length&&!err)return;if(!p)bad.push(`Piscines ligne ${i+2} : « ${r[0]} » introuvable`);else if(err)bad.push(`Piscines ligne ${i+2} : ${err}`);else if(Object.keys(u).length)ups.push({id:p.id,label:p.name,u})});
+const sn=(r[2]||"").trim();if(sn){const sc=secs.get(nrm(sn));if(sc)u.sector_id=sc.id;else err="secteur « "+sn+" » introuvable"}if(!Object.keys(u).length&&!err)return;if(!p)bad.push(`Piscines ligne ${i+2} : « ${r[0]} » introuvable`);else if(err)bad.push(`Piscines ligne ${i+2} : ${err}`);else if(Object.keys(u).length)ups.push({id:p.id,label:p.name,u})});
 if(!Object.keys(sh).length)throw new Error("Aucune feuille lisible.");IMP={name:f.name,bu,ups,bad}}catch(e){IMP={name:f.name,bu:[],ups:[],bad:[e.message||String(e)],fatal:true}}render()}
 async function impGo(){if(!IMP)return;const I=IMP;IMP=null;let ok=0;const errs=[];
 for(const x of I.bu){const{error}=await sb.from("basins").update(x.u).eq("id",x.id);error?errs.push(x.label+" : "+error.message):ok++}
