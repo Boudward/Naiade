@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.12 – 08/12/2026
+- Administration > Piscines : import d’un fichier Excel (.xlsx) pour renseigner en une fois les caractéristiques des bassins et les renseignements administratifs des piscines (résumé et contrôle avant application).
+- Rapport type : l’aperçu peut s’afficher pour n’importe quelle piscine (rapport complet avec ses spécificités) ; FMI total déduit des FMI des bassins s’il n’est pas saisi.
+
 ## 1.2.11 – 08/12/2026
 - Piscines : adresse, code postal, téléphone, e-mail, responsable (nom, fonction, téléphone) saisissables et modifiables dans Administration > Piscines.
 - POSS : ces renseignements et les caractéristiques des bassins sont repris de l’administration ; si une valeur est vide, elle se saisit directement dans le POSS. Le rapport type les intègre.
