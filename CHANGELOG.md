@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.14 – 08/12/2026
+- Administration > Utilisateurs : affichage en tableau (une ligne par utilisateur) avec colonne Piscines à choix multiple (clic dans la case), dernière connexion (orange > 1 mois, rouge > 6 mois) et nombre de connexions sur 30 jours glissants.
+- Suivi des connexions : une connexion enregistrée par session, historique conservé 12 mois.
+
 ## 1.2.13 – 08/12/2026
 - Import Excel : colonne « Secteur » dans la feuille Piscines (affectation des piscines à un secteur existant).
 

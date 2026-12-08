@@ -134,6 +134,7 @@ if(A.nextLevel=="aal2"&&A.currentLevel!="aal2"){authView("mfa");return false}
 if(p.role=="admin"&&A.nextLevel!="aal2"){authView("enroll");return false}
 if(p.role=="en_attente"){authView("pending");return false}
 if(p.role=="etab"){const{data}=await sb.from("pool_managers").select("pool_id").eq("user_id",p.id);ME.pools=(data||[]).map(x=>x.pool_id)}
+if(!window.LGD){window.LGD=1;sb.rpc("log_login").then(()=>{},()=>{})}
 return true}
 async function reload(){if(!sb||!ME)return;
 if(!(await loadMe()))return teardown(true);
@@ -145,17 +146,17 @@ sb.from("closures").select("id,basin_id,reason,note,start_at,end_at").eq("kind",
 sb.from("activity_log").select("id,at,actor_name,message,pool_id").order("at",{ascending:false}).limit(300),
 sb.from("holidays").select("label,start_date,resume_date").eq("zone","C").order("start_date"),
 sb.from("sectors").select("id,name,sort").order("sort").order("name")];
-if(canA())q.push(sb.from("pools").select("id,name,city,sort,active,sector_id,address,postcode,phone,email,manager_name,manager_role,manager_phone,basins(id,name,sort,active,length_m,width_m,area_m2,depth_min,depth_max,fmi,notes)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"));
+if(canA())q.push(sb.from("pools").select("id,name,city,sort,active,sector_id,address,postcode,phone,email,manager_name,manager_role,manager_phone,basins(id,name,sort,active,length_m,width_m,area_m2,depth_min,depth_max,fmi,notes)").order("sort"),sb.from("profiles").select("id,email,full_name,role,created_at").order("created_at"),sb.from("pool_managers").select("user_id,pool_id"),sb.rpc("login_stats"));
 const r=await Promise.all(q),bad=r.find(x=>x.error);
 if(bad){toast("⚠️ Chargement impossible : "+bad.error.message);return}
-const[pl,op,pc,uc,lg,ho,sc,ap,us,mg]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
+const[pl,op,pc,uc,lg,ho,sc,ap,us,mg,ls]=r,opened=new Set((op.data||[]).map(x=>x.basin_id)),pidOf={};
 S.sectors=(sc.data||[]).map(x=>({id:x.id,name:x.name,sort:x.sort}));
 S.pools=(pl.data||[]).map(p=>({id:p.id,name:p.name,city:p.city||"",sid:p.sector_id||null,address:p.address,postcode:p.postcode,phone:p.phone,email:p.email,manager_name:p.manager_name,manager_role:p.manager_role,manager_phone:p.manager_phone,basins:(p.basins||[]).filter(b=>b.active).sort((a,b)=>a.sort-b.sort).map(b=>{pidOf[b.id]=p.id;return{id:b.id,name:b.name,sort:b.sort,active:true,length_m:b.length_m,width_m:b.width_m,area_m2:b.area_m2,depth_min:b.depth_min,depth_max:b.depth_max,fmi:b.fmi,notes:b.notes,declared:opened.has(b.id)?t:null}})}));
 S.ev=[...(pc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"p",motif:c.reason,note:c.note,start:c.start_date,end:c.end_date})),
 ...(uc.data||[]).filter(c=>pidOf[c.basin_id]).map(c=>({id:c.id,pid:pidOf[c.basin_id],bid:c.basin_id,kind:"u",motif:c.reason,note:c.note,start:c.start_at,end:c.end_at}))];
 S.log=(lg.data||[]).map(l=>({t:l.at,who:l.actor_name,msg:l.message,pid:l.pool_id||null}));
 HOL=(ho.data||[]).map(h=>[h.label,h.start_date,h.resume_date]);
-if(us){S.users=us.data||[];S.mgr=mg.data||[];S.all=(ap.data||[]).map(p=>({...p,basins:(p.basins||[]).sort((a,b)=>a.sort-b.sort)}))}
+if(us){S.ls=Object.fromEntries((ls&&ls.data||[]).map(x=>[x.user_id,{last:x.last_login,n:x.n30}]));S.users=us.data||[];S.mgr=mg.data||[];S.all=(ap.data||[]).map(p=>({...p,basins:(p.basins||[]).sort((a,b)=>a.sort-b.sort)}))}
 softRender()}
 
 /* ===== Temps réel (Supabase Realtime) ===== */
@@ -307,13 +308,29 @@ return g.some(x=>x.s)?g.map(x=>{const k=x.s?x.s.id:"-",m=x.P.filter(p=>!LX.has(p
 const E=S.ev.filter(e=>e.kind=="u"&&okP(e.pid)).sort((a,b)=>a.start<b.start?1:-1),A=S.log.filter(l=>okP(l.pid));
 return flt+`<div class="card"><h2>Fermetures non prévues <span class="mu">(${E.length})</span></h2><div class="ls">${E.slice(0,100).map(e=>{const x=bas(e.bid);return`<div class="row"><span class="n"><b>${esc(x.p.name)} / ${esc(x.b.name)}</b> · ${esc(e.motif)}${e.note?" · "+esc(e.note):""}<br><span class="mu">Début ${fd(e.start)} · ${e.end?"fin "+fd(e.end):"en cours"}</span></span>${tag({k:e.end?"na":"ko",l:e.end?"Clos":"En cours"})}</div>`}).join("")||'<p class="mu">Aucune fermeture pour cette sélection.</p>'}</div></div>
 <div class="card"><h2>Historique des actions <span class="mu">(${Math.min(A.length,100)})</span></h2><div class="ls">${A.slice(0,100).map(l=>`<div class="row"><span class="mu" style="width:115px">${fd(l.t)}</span><span class="n">${esc(l.who)} — ${esc(l.msg)}</span></div>`).join("")||'<p class="mu">Aucune action pour cette sélection.</p>'}</div></div>`}
+let PKR=null;
+const monthsAgo=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
+function lcTag(t){if(!t)return'<span class="mu">Jamais</span>';const d=new Date(t),now=new Date();const c=monthsAgo(d,6)<now?"lc-r":monthsAgo(d,1)<now?"lc-o":"";
+return`<span class="${c}" ${c?`title="${c=="lc-r"?"Plus de 6 mois":"Plus d’un mois"} sans connexion"`:""}>${c?(c=="lc-r"?"🔴 ":"🟠 "):""}${fd(t)}</span>`}
+function openPk(uid,el){const r=el.getBoundingClientRect();PKR=PKR&&PKR.uid==uid?null:{uid,x:r.left,y:r.bottom};render()}
+const closePk=()=>{PKR=null;render()};
+async function setPools(uid,all){const{error}=await(all?sb.from("pool_managers").upsert(S.pools.map(p=>({user_id:uid,pool_id:p.id})),{onConflict:"user_id,pool_id",ignoreDuplicates:true}):sb.from("pool_managers").delete().eq("user_id",uid));if(error)toast("⚠️ "+error.message);await reload()}
 function vUsers(){const U=[...S.users].sort((a,b)=>(a.role=="en_attente"?0:1)-(b.role=="en_attente"?0:1)||a.created_at.localeCompare(b.created_at));
 const opts=cur=>Object.entries(ROLE).filter(([k])=>ME.role=="admin"||k!="admin"||cur=="admin").map(([k,l])=>`<option value="${k}" ${k==cur?"selected":""}>${l}</option>`).join("");
-const np=S.users.filter(u=>u.role=="en_attente").length;
-return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées. <b>Les administrateurs doivent activer la double authentification (obligatoire, non désactivable).</b>${ME.role=="admin"?"":" <b>Vous ne pouvez ni nommer d’administrateur ni modifier les droits d’un administrateur.</b>"}</p></div>
-<div class="two">${U.map(u=>{const mine=new Set(S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id)),self=u.id==ME.id;
-return`<div class="card"><div class="row" style="border:0;padding-top:0"><span class="n"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></span><select onchange="setRole('${u.id}',this.value)" ${self||(u.role=="admin"&&ME.role!="admin")?"disabled":""} ${u.role=="admin"&&ME.role!="admin"?'title="Droits d’un administrateur : modification réservée aux administrateurs"':""}>${opts(u.role)}</select></div>
-${u.role=="etab"?`<div class="pks">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mine.has(p.id)?"checked":""} onchange="togglePool('${u.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div>`:""}</div>`}).join("")}</div>`}
+const np=S.users.filter(u=>u.role=="en_attente").length,LS=S.ls||{};
+const row=u=>{const mine=S.mgr.filter(m=>m.user_id==u.id).map(m=>m.pool_id),self=u.id==ME.id,st=LS[u.id]||{};
+const names=S.pools.filter(p=>mine.includes(p.id)).map(p=>p.name);
+const pc=u.role=="etab"?`<td class="pkcell ${PKR&&PKR.uid==u.id?"on":""}" tabindex="0" role="button" aria-haspopup="listbox" aria-label="Choisir les piscines de ${esc(u.full_name||u.email)}" onclick="openPk('${u.id}',this)" onkeydown="if(event.key=='Enter'||event.key==' '){event.preventDefault();openPk('${u.id}',this)}">${names.length?names.map(n=>`<span class="chip">${esc(n)}</span>`).join(""):'<span class="mu">Choisir…</span>'}</td>`:"<td></td>";
+return`<tr class="${u.role=="en_attente"?"pend":""}"><td class="un"><b>${esc(u.full_name||u.email)}</b>${self?" (vous)":""}<br><span class="mu">${esc(u.email)}</span></td>
+<td><select onchange="setRole('${u.id}',this.value)" ${self||(u.role=="admin"&&ME.role!="admin")?"disabled":""} ${u.role=="admin"&&ME.role!="admin"?'title="Droits d’un administrateur : modification réservée aux administrateurs"':""}>${opts(u.role)}</select></td>${pc}
+<td class="nw">${lcTag(st.last)}</td><td class="num">${st.n==null?'<span class="mu">–</span>':st.n}</td></tr>`};
+const pu=PKR&&S.users.find(u=>u.id==PKR.uid),mineP=pu?new Set(S.mgr.filter(m=>m.user_id==pu.id).map(m=>m.pool_id)):null;
+const pop=pu?`<div class="pkpop" role="listbox" aria-multiselectable="true" style="left:${Math.max(8,Math.min(PKR.x,innerWidth-336))}px;top:${Math.max(8,Math.min(PKR.y+4,innerHeight-340))}px"><div class="pkh"><b>${esc(pu.full_name||pu.email)}</b><button class="btn sm" onclick="closePk()">Fermer</button></div><div class="pkb"><button class="btn sm" onclick="setPools('${pu.id}',true)">Tout sélectionner</button><button class="btn sm" onclick="setPools('${pu.id}',false)">Aucune</button></div><div class="pkl">${S.pools.map(p=>`<label class="pk"><input type="checkbox" ${mineP.has(p.id)?"checked":""} onchange="togglePool('${pu.id}','${p.id}',this.checked)">${esc(p.name)}</label>`).join("")}</div></div>`:"";
+return`<div class="card"><h2>Utilisateurs${np?` <span class="tag t-ko">${np} en attente</span>`:""}</h2><p class="mu" style="margin:0 0 6px">Validez les nouveaux comptes en leur attribuant un rôle. Un responsable d’établissement ne voit et ne déclare que sur les piscines qui lui sont rattachées (cliquez dans la colonne Piscines pour les choisir). <b>Les administrateurs doivent activer la double authentification (obligatoire, non désactivable).</b>${ME.role=="admin"?"":" <b>Vous ne pouvez ni nommer d’administrateur ni modifier les droits d’un administrateur.</b>"}</p>
+<div class="tw"><table class="utb"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Piscines</th><th>Dernière connexion</th><th>Connexions<br><span class="mu">30 jours</span></th></tr></thead><tbody>${U.map(row).join("")}</tbody></table></div>
+<p class="mu" style="margin:8px 0 0;font-size:12px">Dernière connexion : <span class="lc-o">orange</span> au-delà d’un mois, <span class="lc-r">rouge</span> au-delà de 6 mois. Les connexions sont comptées sur 30 jours glissants (une par session, historique conservé 12 mois).</p></div>${pop}`}
+document.addEventListener("click",e=>{if(PKR&&!e.target.closest(".pkpop,.pkcell")){PKR=null;render()}});
+window.addEventListener("scroll",e=>{if(PKR&&!(e.target.closest&&e.target.closest(".pkpop"))){PKR=null;render()}},true);
 let atab="users";
 function vAdmin(){const np=S.users.filter(u=>u.role=="en_attente").length;
 const sub=[["users","Utilisateurs"+(np?` (${np})`:"")],["pools","Piscines"]].map(([k,l])=>`<button class="btn ${atab==k?"pri":""}" onclick="atab='${k}';render()">${l}</button>`).join(" ");
