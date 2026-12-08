@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.11 – 08/12/2026
+- Piscines : adresse, code postal, téléphone, e-mail, responsable (nom, fonction, téléphone) saisissables et modifiables dans Administration > Piscines.
+- POSS : ces renseignements et les caractéristiques des bassins sont repris de l’administration ; si une valeur est vide, elle se saisit directement dans le POSS. Le rapport type les intègre.
+
 ## 1.2.10 – 08/12/2026
 - Bassins : longueur, largeur, surface, profondeur mini / maxi (variable si deux valeurs différentes), FMI et particularités saisissables dans Administration > Piscines.
 - POSS : les bassins (noms et caractéristiques) sont repris automatiquement de l’administration, dans chaque POSS.
