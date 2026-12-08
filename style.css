@@ -298,3 +298,8 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .plist{display:flex;flex-direction:column;gap:8px}.pdet{padding:0}.pdet>.row,.pdet>.bcar,.pdet>div,.pdet>.row.pe{margin-left:14px;margin-right:14px}
 .psum{cursor:pointer;padding:12px 14px;font-size:15px;list-style:none;display:flex;gap:4px;align-items:baseline}.psum::-webkit-details-marker{display:none}.psum:before{content:"▸";color:var(--mu);margin-right:6px;transition:transform .15s}.pdet[open]>.psum:before{transform:rotate(90deg)}.pdet[open]>.psum{border-bottom:1px solid var(--bd);margin-bottom:8px}
 .pdet>*:last-child{margin-bottom:12px}
+.arw{flex:0 0 auto;width:28px;height:28px;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.bro .bsm{flex:0 1 auto;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+.bcar2{margin:2px 0 8px 34px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px}
+.bcf select{padding:6px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff}
+@media(max-width:700px){.bro .bsm{display:none}.bcar2{margin-left:0}}

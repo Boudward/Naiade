@@ -3,6 +3,13 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.16 – 08/12/2026
+- Secteurs : suppression des croix et de la case d'ordre.
+- Piscines : champ « Fonction » retiré ; ajout du responsable adjoint et de son téléphone.
+- Téléphones : saisie limitée aux chiffres, affichage avec espaces.
+- Bassins : forme (rectangle, elliptique, elliptique tronqué, divers), volume, longueur/largeur facultatives ; flèche de développement avant le nom.
+- POSS : mêmes champs repris (forme, volume, adjoint).
+
 ## 1.2.15 – 08/12/2026
 - Administration > Piscines : secteurs compacts sur une ligne (sans création), piscines listées les unes sous les autres et repliées (nom + commune), clic sur le nom pour déplier la fiche ; suppression des blocs « Piscines et bassins », « Importer un fichier Excel », « Ajouter une piscine » et des boutons Archiver.
 
