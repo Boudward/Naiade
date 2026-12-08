@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.15 – 08/12/2026
+- Administration > Piscines : secteurs compacts sur une ligne (sans création), piscines listées les unes sous les autres et repliées (nom + commune), clic sur le nom pour déplier la fiche ; suppression des blocs « Piscines et bassins », « Importer un fichier Excel », « Ajouter une piscine » et des boutons Archiver.
+
 ## 1.2.14 – 08/12/2026
 - Administration > Utilisateurs : affichage en tableau (une ligne par utilisateur) avec colonne Piscines à choix multiple (clic dans la case), dernière connexion (orange > 1 mois, rouge > 6 mois) et nombre de connexions sur 30 jours glissants.
 - Suivi des connexions : une connexion enregistrée par session, historique conservé 12 mois.
