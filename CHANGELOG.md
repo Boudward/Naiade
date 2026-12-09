@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.20 – 09/12/2026
+- Piscines : cadre orange léger autour des champs importants non renseignés.
+
 ## 1.2.19 – 09/12/2026
 - Piscines : champs importants affichés en blanc tant qu'ils ne sont pas renseignés ; ville placée après le code postal.
 - Le numéro d'ordre est remplacé par la Référence comptable (anciens numéros X → 323.X), placée après le secteur.
