@@ -3,6 +3,10 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.18 – 09/12/2026
+- Administration > Piscines : champs verrouillés par défaut, bouton crayon à droite du nom pour modifier.
+- Titres des champs placés dans les champs (affichés quand ils sont vides), champs plus compacts, informations liées sur la même ligne.
+
 ## 1.2.17 – 08/12/2026
 - Bassins : volume calculé automatiquement (surface × profondeur) pour un bassin rectangulaire à profondeur constante, si le volume n'est pas saisi.
 
