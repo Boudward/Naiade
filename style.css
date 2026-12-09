@@ -313,3 +313,4 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .bcar2{padding:2px 8px 6px}
 @media(max-width:700px){.cf.w1,.cf.w2{flex:1 1 44%}.cf.w3{flex:1 1 100%;max-width:none}}
 .pdet>.bcar2{margin-left:42px;border:0;border-left:2px solid var(--bd);border-radius:0}@media(max-width:700px){.pdet>.bcar2{margin-left:20px}}
+.cf.need[readonly],select.cf.need:disabled{background:#fff;border:1px solid #c9d1dc}

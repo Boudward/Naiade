@@ -3,6 +3,11 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.19 – 09/12/2026
+- Piscines : champs importants affichés en blanc tant qu'ils ne sont pas renseignés ; ville placée après le code postal.
+- Le numéro d'ordre est remplacé par la Référence comptable (anciens numéros X → 323.X), placée après le secteur.
+- Ajout des e-mails du responsable et de l'adjoint (repris dans les POSS).
+
 ## 1.2.18 – 09/12/2026
 - Administration > Piscines : champs verrouillés par défaut, bouton crayon à droite du nom pour modifier.
 - Titres des champs placés dans les champs (affichés quand ils sont vides), champs plus compacts, informations liées sur la même ligne.
