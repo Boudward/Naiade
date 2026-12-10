@@ -316,3 +316,4 @@ a.plk:hover b{text-decoration:underline;color:var(--ac)}
 .cf.need[readonly],select.cf.need:disabled{background:#fff;border:1px solid #c9d1dc}
 .cf.need[readonly],select.cf.need:disabled{border:1px solid #f0a35a;box-shadow:0 0 0 2px rgba(240,163,90,.22)}
 .cf.need,select.cf.need{background:#fff;border:1px solid #f0a35a;box-shadow:0 0 0 2px rgba(240,163,90,.22)}
+.cf.miss{color:#d9730d!important;font-weight:600}

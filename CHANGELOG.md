@@ -3,6 +3,9 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.22 – 10/12/2026
+- Piscines : le nom d'un bassin s'affiche en orange lorsque des informations sont manquantes et que son détail est replié.
+
 ## 1.2.21 – 09/12/2026
 - Piscines : les champs non renseignés sont modifiables directement ; seuls les champs déjà saisis restent verrouillés jusqu'au clic sur le crayon.
 
