@@ -3,6 +3,11 @@
 Numérotation X.Y.Z : **Z** = petite modification (incrémenté à chaque livraison), **Y** = changement notable (sur demande), **X** = changement très important (sur demande).
 La version courante est affichée en tout petit sous le titre, en haut à gauche de l'application.
 
+## 1.2.23 – 10/12/2026
+- Planning : refonte (fenêtre de saisie, clic sur une barre pour modifier, clic dans une zone vide pour planifier, bassins cochés, lignes par piscine avec détail des bassins, filtre piscine/secteur, zoom 3 mois à 3 ans, liste avec Modifier/Supprimer).
+- Nouvel onglet Événementiel : compétitions, championnats, matchs, manifestations, formations… avec dispositif spécial (gestion RH, protocole de filtration, autres dispositifs). La piscine reste ouverte.
+- Les événements apparaissent aussi dans le Planning et en Supervision le jour J.
+
 ## 1.2.22 – 10/12/2026
 - Piscines : le nom d'un bassin s'affiche en orange lorsque des informations sont manquantes et que son détail est replié.
 
